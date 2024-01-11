@@ -2,7 +2,7 @@
 VERSION = 7
 PATCHLEVEL = 4
 SUBLEVEL = 0
-EXTRAVERSION = -rc6
+EXTRAVERSION = -rc6-mm-new-damon
 NAME = Baby Opossum Posse
 
 # *DOCUMENTATION*
