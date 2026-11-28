@@ -2743,13 +2743,15 @@ bool damon_report_exist(enum damon_report_type report_type,
 	if (lock_old_val)
 		return false;
 	idx = queue->tail;
-	for (nr_read = 0; nr_read < queue->nr_reports; nr_read++) {
+	for (nr_read = 0; nr_read < queue->size; nr_read++) {
 		if (idx)
 			idx--;
 		else
 			idx = queue->size - 1;
 		report = &queue->reports[idx];
 
+		if (report->type == DAMON_REPORT_TYPE_NONE)
+			continue;
 		if (time_before(report->jiffies, jiffies_old))
 			break;
 		if (report->type != report_type)
