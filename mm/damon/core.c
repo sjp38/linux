@@ -2710,7 +2710,9 @@ int damon_submit_report(struct damon_report *report)
 	if (queue->tail == queue->size)
 		queue->tail = 0;
 	dst_report = &queue->reports[queue->tail];
+	raw_write_seqcount_begin(&dst_report->seq);
 	*dst_report = *report;
+	raw_write_seqcount_end(&dst_report->seq);
 	queue->tail++;
 	/* cmpxchg is known to be faster than xchg */
 	atomic_cmpxchg(&queue->lock, 1, 0);
