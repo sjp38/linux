@@ -2712,8 +2712,6 @@ int damon_submit_report(struct damon_report *report)
 		queue->tail = 0;
 	queue->reports[queue->tail] = *report;
 	queue->tail++;
-	if (queue->nr_reports < queue->size)
-		queue->nr_reports++;
 	/* cmpxchg is known to be faster than xchg */
 	atomic_cmpxchg(&queue->lock, 1, 0);
 	return 0;
