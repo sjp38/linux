@@ -2733,7 +2733,7 @@ bool damon_report_exist(enum damon_report_type report_type,
 {
 	struct damon_report_queue *queue;
 	int lock_old_val;
-	unsigned int idx, nr_read;
+	unsigned int idx, nr_read, seq;
 	struct damon_report *report;
 	bool found = false;
 
@@ -2748,7 +2748,12 @@ bool damon_report_exist(enum damon_report_type report_type,
 			idx--;
 		else
 			idx = queue->size - 1;
+
+		if (!raw_seqcount_try_begin(&queue->reports[idx].seq, seq))
+			continue;
 		report = &queue->reports[idx];
+		if (read_seqcount_retry(&queue->reports[idx].seq, seq))
+			continue;
 
 		if (report->type == DAMON_REPORT_TYPE_NONE)
 			continue;
