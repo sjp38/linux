@@ -4904,6 +4904,8 @@ bool damon_initialized(void)
 
 static int __init damon_init(void)
 {
+	int i;
+
 	damon_region_cache = KMEM_CACHE(damon_region, 0);
 	if (unlikely(!damon_region_cache)) {
 		pr_err("creating damon_region_cache fails\n");
@@ -4919,6 +4921,8 @@ static int __init damon_init(void)
 		damon_region_cache = NULL;
 		return -ENOMEM;
 	}
+	for (i = 0; i < 1000; i++)
+		damon_report_queue.reports[i].type = DAMON_REPORT_TYPE_NONE;
 
 	return 0;
 }
