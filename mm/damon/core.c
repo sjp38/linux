@@ -2698,6 +2698,7 @@ static struct damon_report_queue damon_report_queue;
 int damon_submit_report(struct damon_report *report)
 {
 	struct damon_report_queue *queue;
+	struct damon_report *dst_report;
 	int lock_old_val;
 
 	queue = &damon_report_queue;
@@ -2708,7 +2709,8 @@ int damon_submit_report(struct damon_report *report)
 
 	if (queue->tail == queue->size)
 		queue->tail = 0;
-	queue->reports[queue->tail] = *report;
+	dst_report = &queue->reports[queue->tail];
+	*dst_report = *report;
 	queue->tail++;
 	/* cmpxchg is known to be faster than xchg */
 	atomic_cmpxchg(&queue->lock, 1, 0);
