@@ -817,9 +817,11 @@ struct damon_intervals_goal {
 /**
  * enum damon_report_type - Type of &struct damon_report.
  *
+ * @DAMON_REPORT_TYPE_NONE:		Not a real report.
  * @DAMON_REPORT_TYPE_USER_REPORT:	User-generated report.
  */
 enum damon_report_type {
+	DAMON_REPORT_TYPE_NONE,
 	DAMON_REPORT_TYPE_USER_REPORT,
 };
 
