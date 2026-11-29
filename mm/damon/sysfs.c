@@ -3119,7 +3119,13 @@ struct damon_sysfs_producer {
 
 static struct damon_sysfs_producer *damon_sysfs_producer_alloc(void)
 {
-	return kzalloc_obj(struct damon_sysfs_producer);
+	struct damon_sysfs_producer *producer;
+
+	producer = kzalloc_obj(struct damon_sysfs_producer);
+	if (!producer)
+		return NULL;
+	producer->report_type = DAMON_REPORT_TYPE_USER_REPORT;
+	return producer;
 }
 
 static ssize_t report_type_show(struct kobject *kobj,
