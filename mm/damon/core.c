@@ -2731,16 +2731,11 @@ bool damon_report_exist(enum damon_report_type report_type,
 		struct damon_addr_range *addr_range, unsigned long jiffies_old)
 {
 	struct damon_report_queue *queue;
-	int lock_old_val;
 	unsigned int idx, nr_read, seq;
 	struct damon_report *report;
 	bool found = false;
 
 	queue = &damon_report_queue;
-	lock_old_val = atomic_cmpxchg(&queue->lock, 0, 1);
-
-	if (lock_old_val)
-		return false;
 	idx = atomic_read(&queue->tail) % queue->size;
 	for (nr_read = 0; nr_read < queue->size; nr_read++) {
 		if (idx)
@@ -2766,8 +2761,6 @@ bool damon_report_exist(enum damon_report_type report_type,
 		found = true;
 		break;
 	}
-
-	atomic_cmpxchg(&queue->lock, 1, 0);
 	return found;
 }
 
