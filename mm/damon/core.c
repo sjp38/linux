@@ -2680,7 +2680,7 @@ void damon_report_page_fault(struct vm_fault *vmf, bool huge_pmd)
  */
 struct damon_report_queue {
 	atomic_t lock;
-	unsigned int tail;
+	atomic_t tail;
 	unsigned int size;
 	struct damon_report *reports;
 };
@@ -2700,6 +2700,7 @@ int damon_submit_report(struct damon_report *report)
 	struct damon_report_queue *queue;
 	struct damon_report *dst_report;
 	int lock_old_val;
+	unsigned int tail;
 
 	queue = &damon_report_queue;
 	report->jiffies = jiffies;
@@ -2707,13 +2708,11 @@ int damon_submit_report(struct damon_report *report)
 	if (lock_old_val)
 		return -EBUSY;
 
-	if (queue->tail == queue->size)
-		queue->tail = 0;
-	dst_report = &queue->reports[queue->tail];
+	tail = atomic_fetch_inc(&queue->tail) % queue->size;
+	dst_report = &queue->reports[tail];
 	raw_write_seqcount_begin(&dst_report->seq);
 	*dst_report = *report;
 	raw_write_seqcount_end(&dst_report->seq);
-	queue->tail++;
 	/* cmpxchg is known to be faster than xchg */
 	atomic_cmpxchg(&queue->lock, 1, 0);
 	return 0;
@@ -2742,7 +2741,7 @@ bool damon_report_exist(enum damon_report_type report_type,
 
 	if (lock_old_val)
 		return false;
-	idx = queue->tail;
+	idx = atomic_read(&queue->tail) % queue->size;
 	for (nr_read = 0; nr_read < queue->size; nr_read++) {
 		if (idx)
 			idx--;
