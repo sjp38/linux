@@ -426,16 +426,13 @@ static struct folio * damos_pa_de_activate_walk_fn(phys_addr_t addr,
 		unsigned long *sz_filter_passed, void *arg)
 {
 	struct folio *folio;
+	bool valid_folio;
 	phys_addr_t *applied;
 
-	folio = damon_get_folio(PHYS_PFN(addr));
-	if (damon_pa_invalid_damos_folio(folio, s))
-		return NULL;
-	if (damos_pa_filter_out(s, folio))
+	folio = damos_pa_get_stat_folio(&valid_folio, addr, s,
+			sz_filter_passed, addr_unit);
+	if (!valid_folio)
 		return folio;
-	else
-		*sz_filter_passed += folio_size(folio) / addr_unit;
-
 	if (s->action == DAMOS_LRU_PRIO)
 		folio_activate(folio);
 	else
