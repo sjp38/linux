@@ -315,6 +315,33 @@ static bool damon_pa_invalid_damos_folio(struct folio *folio, struct damos *s)
 	return false;
 }
 
+static void __maybe_unused damos_pa_walk_folio(struct damon_region *r,
+		unsigned long addr_unit, struct damos *s,
+		unsigned long *sz_filter_passed,
+		struct folio *(walk_fn)(phys_addr_t, unsigned long,
+			struct damos *, unsigned long *, void *),
+		void *walk_fn_arg)
+{
+	phys_addr_t addr, end, size;
+	struct folio *folio_to_put = NULL;
+
+	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
+	end = damon_pa_phys_addr(r->ar.end, addr_unit);
+	while (addr < end) {
+		folio_to_put = walk_fn(addr, addr_unit, s, sz_filter_passed,
+				walk_fn_arg);
+		if (!folio_to_put) {
+			size = PAGE_SIZE;
+		} else {
+			addr = PFN_PHYS(folio_pfn(folio_to_put));
+			size = folio_size(folio_to_put);
+			folio_put(folio_to_put);
+		}
+		addr = size < end - addr ? addr + size : end;
+	}
+	s->last_applied = folio_to_put;
+};
+
 static unsigned long damon_pa_pageout(struct damon_region *r,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed)
