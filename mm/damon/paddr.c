@@ -451,46 +451,42 @@ static unsigned long damon_pa_deactivate_pages(struct damon_region *r,
 	return damon_pa_de_activate(r, addr_unit, s, false, sz_filter_passed);
 }
 
+static struct folio * damos_pa_migrate_walk_fn(phys_addr_t addr,
+		unsigned long addr_unit, struct damos *s,
+		unsigned long *sz_filter_passed, void *arg)
+{
+	struct folio *folio;
+	struct list_head *folio_list = arg;
+
+	folio = damon_get_folio(PHYS_PFN(addr));
+	if (damon_pa_invalid_damos_folio(folio, s))
+		return NULL;
+	if (damos_pa_filter_out(s, folio))
+		return folio;
+	else
+		*sz_filter_passed += folio_size(folio) / addr_unit;
+
+	if (folio_nid(folio) == s->target_nid)
+		return folio;
+	if (!folio_isolate_lru(folio))
+		return folio;
+	node_stat_add_folio(folio, NR_ISOLATED_ANON +
+			folio_is_file_lru(folio));
+	list_add(&folio->lru, folio_list);
+	return folio;
+}
+
 static unsigned long damon_pa_migrate(struct damon_region *r,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed)
 {
-	phys_addr_t addr, end, applied;
-	unsigned long size;
+	phys_addr_t applied;
 	LIST_HEAD(folio_list);
-	struct folio *folio = NULL;
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
-	while (addr < end) {
-		folio = damon_get_folio(PHYS_PFN(addr));
-		if (damon_pa_invalid_damos_folio(folio, s)) {
-			size = PAGE_SIZE;
-			addr = size < end - addr ? addr + size : end;
-			continue;
-		}
-
-		if (damos_pa_filter_out(s, folio))
-			goto put_folio;
-		else
-			*sz_filter_passed += folio_size(folio) / addr_unit;
-
-		if (folio_nid(folio) == s->target_nid)
-			goto put_folio;
-		if (!folio_isolate_lru(folio))
-			goto put_folio;
-		node_stat_add_folio(folio, NR_ISOLATED_ANON +
-				folio_is_file_lru(folio));
-		list_add(&folio->lru, &folio_list);
-put_folio:
-		addr = PFN_PHYS(folio_pfn(folio));
-		size = folio_size(folio);
-		addr = size < end - addr ? addr + size : end;
-		folio_put(folio);
-	}
+	damos_pa_walk_folio(r, addr_unit, s, sz_filter_passed,
+			damos_pa_migrate_walk_fn, &folio_list);
 	applied = damon_migrate_pages(&folio_list, s->target_nid);
 	cond_resched();
-	s->last_applied = folio;
 	return damon_pa_core_addr(applied * PAGE_SIZE, addr_unit);
 }
 
