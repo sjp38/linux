@@ -342,6 +342,29 @@ static void damos_pa_walk_folio(struct damon_region *r,
 	s->last_applied = folio_to_put;
 };
 
+static __maybe_unused struct folio *damos_pa_get_stat_folio(bool *valid,
+		phys_addr_t addr, struct damos *s,
+		unsigned long *sz_filter_passed, unsigned long addr_unit)
+{
+	struct folio *folio;
+
+	*valid = false;
+	if (s->action == DAMOS_PAGEOUT) {
+		folio = damon_get_monitor_folio(PHYS_PFN(addr));
+		if (folio && !folio_test_lru(folio))
+			return folio;
+	} else {
+		folio = damon_get_folio(PHYS_PFN(addr));
+	}
+	if (damon_pa_invalid_damos_folio(folio, s))
+		return NULL;
+	if (damos_pa_filter_out(s, folio))
+		return folio;
+	*valid = true;
+	*sz_filter_passed += folio_size(folio) / addr_unit;
+	return folio;
+}
+
 static struct folio * damos_pa_pageout_walk_fn(phys_addr_t addr,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed, void *arg)
