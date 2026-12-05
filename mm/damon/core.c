@@ -3324,9 +3324,12 @@ static void damos_apply_target(struct damon_ctx *c, struct damon_target *t,
 		unsigned long max_region_sz)
 {
 	struct damon_region *r;
+	struct damon_probe *probe;
 
 	damon_for_each_region(r, t) {
 		struct damon_region *prev_r;
+		bool probe_hits_diff;
+		int i;
 
 		damon_do_apply_schemes(c, t, r);
 		/*
@@ -3346,6 +3349,18 @@ static void damos_apply_target(struct damon_ctx *c, struct damon_target *t,
 			continue;
 		if (prev_r->nr_accesses != r->nr_accesses)
 			continue;
+		probe_hits_diff = false;
+		i = 0;
+		damon_for_each_probe(probe, c) {
+			if (prev_r->probe_hits[i] != r->probe_hits[i]) {
+				probe_hits_diff = true;
+				break;
+			}
+			i++;
+		}
+		if (probe_hits_diff)
+			continue;
+
 		if (r->ar.end - prev_r->ar.start > max_region_sz)
 			continue;
 		prev_r->ar.end = r->ar.end;
