@@ -342,7 +342,7 @@ static void damos_pa_walk_folio(struct damon_region *r,
 	s->last_applied = folio_to_put;
 };
 
-static __maybe_unused struct folio *damos_pa_get_stat_folio(bool *valid,
+static struct folio *damos_pa_get_stat_folio(bool *valid,
 		phys_addr_t addr, struct damos *s,
 		unsigned long *sz_filter_passed, unsigned long addr_unit)
 {
@@ -370,17 +370,13 @@ static struct folio * damos_pa_pageout_walk_fn(phys_addr_t addr,
 		unsigned long *sz_filter_passed, void *arg)
 {
 	struct folio *folio;
+	bool valid_folio;
 	struct list_head *folio_list = arg;
 
-	folio = damon_get_monitor_folio(PHYS_PFN(addr));
-	if (folio && !folio_test_lru(folio))
+	folio = damos_pa_get_stat_folio(&valid_folio, addr, s,
+			sz_filter_passed, addr_unit);
+	if (!valid_folio)
 		return folio;
-	if (damon_pa_invalid_damos_folio(folio, s))
-		return NULL;
-	if (damos_pa_filter_out(s, folio))
-		return folio;
-	else
-		*sz_filter_passed += folio_size(folio) / addr_unit;
 
 	/* The region is cold, better drop the hotness info. */
 	folio_clear_lru_refs(folio);
