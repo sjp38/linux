@@ -402,42 +402,38 @@ static unsigned long damon_pa_pageout(struct damon_region *r,
 	return damon_pa_core_addr(applied * PAGE_SIZE, addr_unit);
 }
 
+static struct folio * damos_pa_de_activate_walk_fn(phys_addr_t addr,
+		unsigned long addr_unit, struct damos *s,
+		unsigned long *sz_filter_passed, void *arg)
+{
+	struct folio *folio;
+	phys_addr_t *applied;
+
+	folio = damon_get_folio(PHYS_PFN(addr));
+	if (damon_pa_invalid_damos_folio(folio, s))
+		return NULL;
+	if (damos_pa_filter_out(s, folio))
+		return folio;
+	else
+		*sz_filter_passed += folio_size(folio) / addr_unit;
+
+	if (s->action == DAMOS_LRU_PRIO)
+		folio_activate(folio);
+	else
+		folio_deactivate(folio);
+	*applied += folio_nr_pages(folio);
+	return folio;
+}
+
 static inline unsigned long damon_pa_de_activate(
 		struct damon_region *r, unsigned long addr_unit,
 		struct damos *s, bool activate,
 		unsigned long *sz_filter_passed)
 {
-	phys_addr_t addr, end, applied = 0;
-	unsigned long size;
-	struct folio *folio = NULL;
+	phys_addr_t applied = 0;
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
-	while (addr < end) {
-		folio = damon_get_folio(PHYS_PFN(addr));
-		if (damon_pa_invalid_damos_folio(folio, s)) {
-			size = PAGE_SIZE;
-			addr = size < end - addr ? addr + size : end;
-			continue;
-		}
-
-		if (damos_pa_filter_out(s, folio))
-			goto put_folio;
-		else
-			*sz_filter_passed += folio_size(folio) / addr_unit;
-
-		if (activate)
-			folio_activate(folio);
-		else
-			folio_deactivate(folio);
-		applied += folio_nr_pages(folio);
-put_folio:
-		addr = PFN_PHYS(folio_pfn(folio));
-		size = folio_size(folio);
-		addr = size < end - addr ? addr + size : end;
-		folio_put(folio);
-	}
-	s->last_applied = folio;
+	damos_pa_walk_folio(r, addr_unit, s, sz_filter_passed,
+			damos_pa_de_activate_walk_fn, &applied);
 	return damon_pa_core_addr(applied * PAGE_SIZE, addr_unit);
 }
 
