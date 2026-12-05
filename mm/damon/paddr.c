@@ -315,7 +315,7 @@ static bool damon_pa_invalid_damos_folio(struct folio *folio, struct damos *s)
 	return false;
 }
 
-static void __maybe_unused damos_pa_walk_folio(struct damon_region *r,
+static void damos_pa_walk_folio(struct damon_region *r,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed,
 		struct folio *(walk_fn)(phys_addr_t, unsigned long,
@@ -342,16 +342,42 @@ static void __maybe_unused damos_pa_walk_folio(struct damon_region *r,
 	s->last_applied = folio_to_put;
 };
 
+static struct folio * damos_pa_pageout_walk_fn(phys_addr_t addr,
+		unsigned long addr_unit, struct damos *s,
+		unsigned long *sz_filter_passed, void *arg)
+{
+	struct folio *folio;
+	struct list_head *folio_list = arg;
+
+	folio = damon_get_monitor_folio(PHYS_PFN(addr));
+	if (folio && !folio_test_lru(folio))
+		return folio;
+	if (damon_pa_invalid_damos_folio(folio, s))
+		return NULL;
+	if (damos_pa_filter_out(s, folio))
+		return folio;
+	else
+		*sz_filter_passed += folio_size(folio) / addr_unit;
+
+	/* The region is cold, better drop the hotness info. */
+	folio_clear_lru_refs(folio);
+	if (!folio_isolate_lru(folio))
+		return folio;
+	if (folio_test_unevictable(folio))
+		folio_putback_lru(folio);
+	else
+		list_add(&folio->lru, folio_list);
+	return folio;
+}
+
 static unsigned long damon_pa_pageout(struct damon_region *r,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed)
 {
-	phys_addr_t addr, end, applied;
-	unsigned long size;
+	phys_addr_t applied;
 	LIST_HEAD(folio_list);
 	bool install_young_filter = true;
 	struct damos_filter *filter;
-	struct folio *folio = NULL;
 
 	/* check access in page level again by default */
 	damos_for_each_ops_filter(filter, s) {
@@ -367,43 +393,12 @@ static unsigned long damon_pa_pageout(struct damon_region *r,
 			return 0;
 		damos_add_filter(s, filter);
 	}
-
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
-	while (addr < end) {
-		folio = damon_get_monitor_folio(PHYS_PFN(addr));
-		if (folio && !folio_test_lru(folio))
-			goto put_folio;
-		if (damon_pa_invalid_damos_folio(folio, s)) {
-			size = PAGE_SIZE;
-			addr = size < end - addr ? addr + size : end;
-			continue;
-		}
-
-		if (damos_pa_filter_out(s, folio))
-			goto put_folio;
-		else
-			*sz_filter_passed += folio_size(folio) / addr_unit;
-
-		/* The region is cold, better drop the hotness info. */
-		folio_clear_lru_refs(folio);
-		if (!folio_isolate_lru(folio))
-			goto put_folio;
-		if (folio_test_unevictable(folio))
-			folio_putback_lru(folio);
-		else
-			list_add(&folio->lru, &folio_list);
-put_folio:
-		addr = PFN_PHYS(folio_pfn(folio));
-		size = folio_size(folio);
-		addr = size < end - addr ? addr + size : end;
-		folio_put(folio);
-	}
+	damos_pa_walk_folio(r, addr_unit, s, sz_filter_passed,
+			damos_pa_pageout_walk_fn, &folio_list);
 	if (install_young_filter)
 		damos_destroy_filter(filter);
 	applied = reclaim_pages(&folio_list);
 	cond_resched();
-	s->last_applied = folio;
 	return damon_pa_core_addr(applied * PAGE_SIZE, addr_unit);
 }
 
