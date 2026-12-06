@@ -396,7 +396,7 @@ static unsigned long damon_pa_pageout(struct damon_region *r,
 	return damon_pa_core_addr(applied * PAGE_SIZE, addr_unit);
 }
 
-static struct folio * damos_pa_de_activate_walk_fn(phys_addr_t addr,
+static struct folio *damos_pa_de_activate_walk_fn(phys_addr_t addr,
 		unsigned long addr_unit, struct damos *s,
 		unsigned long *sz_filter_passed, void *arg)
 {
