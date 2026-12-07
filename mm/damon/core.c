@@ -3462,6 +3462,26 @@ static void damos_set_psi_current_val(u64 now_psi_total,
 		goal->current_value = 0;
 }
 
+/**
+ * damon_phys_addr() - Returns physical address for given core layer address.
+ * @addr:	The address in core layer address system.
+ * @addr_unit:	The core layer address to physical address ratio.
+ *
+ * The returning address is safe to be converted to a pfn without information
+ * loss.
+ *
+ * Returns: The physical address for the given @addr and @addr_unit.
+ */
+phys_addr_t damon_phys_addr(unsigned long addr, unsigned long addr_unit)
+{
+	phys_addr_t pa;
+
+	pa = (phys_addr_t)addr * addr_unit;
+	if (sizeof(phys_addr_t) != sizeof(unsigned long))
+		pa = min(pa, PFN_PHYS(ULONG_MAX) - 1 + PAGE_SIZE);
+	return pa;
+}
+
 #ifdef CONFIG_NUMA
 static bool invalid_mem_node(int nid)
 {
@@ -3543,16 +3563,6 @@ static unsigned long damos_get_node_memcg_used_bp(
 }
 
 #ifdef CONFIG_DAMON_PADDR
-
-static phys_addr_t damon_phys_addr(unsigned long addr, unsigned long addr_unit)
-{
-	phys_addr_t pa;
-
-	pa = (phys_addr_t)addr * addr_unit;
-	if (sizeof(phys_addr_t) != sizeof(unsigned long))
-		pa = min(pa, PFN_PHYS(ULONG_MAX) - 1 + PAGE_SIZE);
-	return pa;
-}
 
 /*
  * damos_calc_eligible_bytes() - Calculate raw eligible bytes per node.
