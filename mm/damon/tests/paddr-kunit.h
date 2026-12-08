@@ -12,24 +12,24 @@
 
 static void damon_test_pa_phys_addr(struct kunit *test)
 {
-	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(0x1000, 1), 0x1000);
-	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(0x40000, 0x1000), 0x40000000);
+	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(SZ_4K, 1), SZ_4K);
+	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(SZ_256K, SZ_4K), SZ_1G);
 }
 
 static void damon_test_pa_core_addr(struct kunit *test)
 {
-	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(0x1000000, 0x1000), 0x1000);
+	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(SZ_16M, SZ_4K), SZ_4K);
 	/* The conversion rounds down. */
-	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(0x1fff, 0x1000), 1);
-	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(0xfff, 0x1000), 0);
+	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(SZ_8K - 1, SZ_4K), 1);
+	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(SZ_4K - 1, SZ_4K), 0);
 }
 
 static void damon_test_pa_addr_over_4g(struct kunit *test)
 {
 #ifdef CONFIG_PHYS_ADDR_T_64BIT
-	unsigned long addr = 0xffffffffUL;
-	unsigned long addr_unit = 0x1000;
-	u64 pa = 0xffffffff000ULL;
+	unsigned long addr = SZ_4G - 1;
+	unsigned long addr_unit = SZ_4K;
+	u64 pa = SZ_16T - SZ_4K;
 
 	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(addr, addr_unit), pa);
 	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(pa, addr_unit), addr);
