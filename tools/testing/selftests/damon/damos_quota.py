@@ -43,15 +43,26 @@ def main():
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
             print('tried bytes update failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
         err = kdamonds.kdamonds[0].update_schemes_stats()
         if err != None:
             print('stats update failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         wss_collected.append(scheme.tried_bytes)
         nr_quota_exceeds = scheme.stats.qt_exceeds
+    proc.terminate()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamond stop fail: %s' % err)
+        exit(1)
 
     nr_expected_quota_exceeds = 0
     for idx, wss in enumerate(wss_collected):
