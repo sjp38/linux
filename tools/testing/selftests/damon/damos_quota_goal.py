@@ -45,11 +45,17 @@ def main():
         err = kdamonds.kdamonds[0].commit_schemes_quota_goals()
         if err is not None:
             print('commit_schemes_quota_goals failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
             print('before-update_schemes_effective_quotas failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
         last_effective_bytes = goal.effective_bytes
 
@@ -58,6 +64,9 @@ def main():
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
             print('after-update_schemes_effective_quotas failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         print('score: %s, effective quota: %d -> %d (%.3fx)' % (
@@ -70,14 +79,25 @@ def main():
             if expect_increase is False and last_effective_bytes == 1:
                 continue
             print('effective bytes not changed: %d' % goal.effective_bytes)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         increased = last_effective_bytes < goal.effective_bytes
         if expect_increase != increased:
             print('expectation of increase (%s) != increased (%s)' %
                   (expect_increase, increased))
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
         last_effective_bytes = goal.effective_bytes
+    proc.terminate()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamond stop fail: %s' % err)
+        exit(1)
 
 if __name__ == '__main__':
     main()
