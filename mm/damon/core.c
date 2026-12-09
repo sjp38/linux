@@ -354,7 +354,7 @@ unsigned char damon_probe_hits_mvsum(int probe_idx, struct damon_region *r,
 	unsigned long window_len, left_window, left_window_bp;
 
 	sample_interval = ctx->attrs.sample_interval ? : 1;
-	aggr_interval =  ctx->attrs.aggr_interval ? : 1;
+	aggr_interval = ctx->attrs.aggr_interval ? : 1;
 	window_len = aggr_interval / sample_interval;
 	if (time_after_eq(ctx->passed_sample_intervals,
 				ctx->next_aggregation_sis))
