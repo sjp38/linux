@@ -2537,6 +2537,25 @@ static void damon_test_call(struct kunit *test)
 	damon_destroy_ctx(ctx);
 }
 
+static void damon_test_phys_addr(struct kunit *test)
+{
+	KUNIT_EXPECT_EQ(test, damon_phys_addr(SZ_4K, 1), SZ_4K);
+	KUNIT_EXPECT_EQ(test, damon_phys_addr(SZ_256K, SZ_4K), SZ_1G);
+}
+
+static void damon_test_phys_addr_over_4g(struct kunit *test)
+{
+#ifdef CONFIG_PHYS_ADDR_T_64BIT
+	unsigned long addr = SZ_4G - 1;
+	unsigned long addr_unit = SZ_4K;
+	u64 pa = SZ_16T - SZ_4K;
+
+	KUNIT_EXPECT_EQ(test, damon_phys_addr(addr, addr_unit), pa);
+#else
+	kunit_skip(test, "phys_addr_t is 32-bit");
+#endif
+}
+
 static struct kunit_case damon_test_cases[] = {
 	KUNIT_CASE(damon_test_target),
 	KUNIT_CASE(damon_test_regions),
@@ -2583,6 +2602,8 @@ static struct kunit_case damon_test_cases[] = {
 	KUNIT_CASE(damon_test_last_region_quota_reset),
 	KUNIT_CASE(damos_test_sz_ops_filter_passed_last),
 	KUNIT_CASE(damon_test_call),
+	KUNIT_CASE(damon_test_phys_addr),
+	KUNIT_CASE(damon_test_phys_addr_over_4g),
 	{},
 };
 
