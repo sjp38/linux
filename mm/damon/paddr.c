@@ -57,7 +57,7 @@ static void __damon_pa_prepare_access_check(struct damon_region *r,
 {
 	r->sampling_addr = damon_rand(ctx, r->ar.start, r->ar.end);
 
-	damon_pa_mkold(damon_pa_phys_addr(r->sampling_addr, ctx->addr_unit));
+	damon_pa_mkold(damon_phys_addr(r->sampling_addr, ctx->addr_unit));
 }
 
 /* Use page table accessed bits */
@@ -152,7 +152,7 @@ static void __damon_pa_check_access(struct damon_region *r,
 		unsigned long addr_unit)
 {
 	bool accessed;
-	phys_addr_t sampling_addr = damon_pa_phys_addr(
+	phys_addr_t sampling_addr = damon_phys_addr(
 			r->sampling_addr, addr_unit);
 
 	accessed = damon_pa_young(sampling_addr);
@@ -183,7 +183,7 @@ static void damon_pa_prep_probes_region(struct damon_region *r,
 	damon_for_each_prep(p, probe) {
 		switch (p->action) {
 		case DAMON_PREP_SET_PGIDLE:
-			damon_pa_mkold(damon_pa_phys_addr(r->sampling_addr,
+			damon_pa_mkold(damon_phys_addr(r->sampling_addr,
 						ctx->addr_unit));
 			break;
 		default:
@@ -274,7 +274,7 @@ static unsigned int damon_pa_apply_probes(struct damon_ctx *ctx,
 			if (set_samples)
 				r->sampling_addr = damon_rand(ctx, r->ar.start,
 						r->ar.end);
-			pa = damon_pa_phys_addr(r->sampling_addr,
+			pa = damon_phys_addr(r->sampling_addr,
 					ctx->addr_unit);
 			folio = damon_get_folio(PHYS_PFN(pa));
 			damon_for_each_probe(p, ctx) {
@@ -346,8 +346,8 @@ static unsigned long damon_pa_pageout(struct damon_region *r,
 		damos_add_filter(s, filter);
 	}
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
+	addr = damon_phys_addr(r->ar.start, addr_unit);
+	end = damon_phys_addr(r->ar.end, addr_unit);
 	while (addr < end) {
 		folio = damon_get_monitor_folio(PHYS_PFN(addr));
 		if (folio && !folio_test_lru(folio))
@@ -394,8 +394,8 @@ static inline unsigned long damon_pa_de_activate(
 	unsigned long size;
 	struct folio *folio = NULL;
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
+	addr = damon_phys_addr(r->ar.start, addr_unit);
+	end = damon_phys_addr(r->ar.end, addr_unit);
 	while (addr < end) {
 		folio = damon_get_folio(PHYS_PFN(addr));
 		if (damon_pa_invalid_damos_folio(folio, s)) {
@@ -447,8 +447,8 @@ static unsigned long damon_pa_migrate(struct damon_region *r,
 	LIST_HEAD(folio_list);
 	struct folio *folio = NULL;
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
+	addr = damon_phys_addr(r->ar.start, addr_unit);
+	end = damon_phys_addr(r->ar.end, addr_unit);
 	while (addr < end) {
 		folio = damon_get_folio(PHYS_PFN(addr));
 		if (damon_pa_invalid_damos_folio(folio, s)) {
@@ -492,8 +492,8 @@ static unsigned long damon_pa_stat(struct damon_region *r,
 	if (!damos_ops_has_filter(s))
 		return 0;
 
-	addr = damon_pa_phys_addr(r->ar.start, addr_unit);
-	end = damon_pa_phys_addr(r->ar.end, addr_unit);
+	addr = damon_phys_addr(r->ar.start, addr_unit);
+	end = damon_phys_addr(r->ar.end, addr_unit);
 	while (addr < end) {
 		folio = damon_get_folio(PHYS_PFN(addr));
 		if (damon_pa_invalid_damos_folio(folio, s)) {
