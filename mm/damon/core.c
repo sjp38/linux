@@ -3005,10 +3005,10 @@ static void damos_apply_target(struct damon_ctx *c, struct damon_target *t,
 
 		damon_do_apply_schemes(c, t, r);
 		/*
-		 * damon_do_apply_scheems() could split the region for the
+		 * damon_do_apply_schemes() could split the region for the
 		 * quota.  Keeping the new slices is an overhead.  Merge back
 		 * the slices into the previous region if it doesn't lose any
-		 * information and not violating the max_region_sz.
+		 * information and doesn't violate the max_region_sz.
 		 */
 		if (damon_first_region(t) == r)
 			continue;
