@@ -47,6 +47,10 @@ def main():
         err = kdamonds.kdamonds[0].update_schemes_stats()
         if err != None:
             print('stats update failed: %s' % err)
+            proc.terminate()
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
     proc.terminate()
     err = kdamonds.stop()
