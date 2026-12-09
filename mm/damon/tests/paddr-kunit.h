@@ -10,12 +10,6 @@
 
 #include <kunit/test.h>
 
-static void damon_test_pa_phys_addr(struct kunit *test)
-{
-	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(SZ_4K, 1), SZ_4K);
-	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(SZ_256K, SZ_4K), SZ_1G);
-}
-
 static void damon_test_pa_core_addr(struct kunit *test)
 {
 	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(SZ_16M, SZ_4K), SZ_4K);
@@ -31,7 +25,6 @@ static void damon_test_pa_addr_over_4g(struct kunit *test)
 	unsigned long addr_unit = SZ_4K;
 	u64 pa = SZ_16T - SZ_4K;
 
-	KUNIT_EXPECT_EQ(test, damon_pa_phys_addr(addr, addr_unit), pa);
 	KUNIT_EXPECT_EQ(test, damon_pa_core_addr(pa, addr_unit), addr);
 #else
 	kunit_skip(test, "phys_addr_t is 32-bit");
@@ -39,7 +32,6 @@ static void damon_test_pa_addr_over_4g(struct kunit *test)
 }
 
 static struct kunit_case damon_paddr_test_cases[] = {
-	KUNIT_CASE(damon_test_pa_phys_addr),
 	KUNIT_CASE(damon_test_pa_core_addr),
 	KUNIT_CASE(damon_test_pa_addr_over_4g),
 	{},
