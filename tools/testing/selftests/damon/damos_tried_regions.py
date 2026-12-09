@@ -37,12 +37,18 @@ def main():
         if err is not None:
             proc.terminate()
             print('tried regions update failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         if scheme.tried_regions is None:
             proc.terminate()
             print('tried regions is not collected')
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         nr_tried_regions = len(scheme.tried_regions)
@@ -54,6 +60,10 @@ def main():
         if len(collected_nr_regions) > 10:
             break
     proc.terminate()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamond stop fail: %s' % err)
+        exit(1)
 
     collected_nr_regions.sort()
     sample = collected_nr_regions[4]
