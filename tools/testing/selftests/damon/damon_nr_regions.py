@@ -47,24 +47,35 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
         if err is not None:
             proc.terminate()
             print('tried regions update failed: %s' % err)
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         if scheme.tried_regions is None:
             proc.terminate()
             print('tried regions is not collected')
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
 
         nr_tried_regions = len(scheme.tried_regions)
         if nr_tried_regions <= 0:
             proc.terminate()
             print('tried regions is not created')
+            err = kdamonds.stop()
+            if err is not None:
+                print('kdamond stop fail: %s' % err)
             exit(1)
         collected_nr_regions.append(nr_tried_regions)
         if len(collected_nr_regions) > 10:
             break
     proc.terminate()
-    kdamonds.stop()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamond stop fail: %s' % err)
 
     test_name = 'nr_regions test with %d/%d/%d real/min/max nr_regions' % (
             real_nr_regions, min_nr_regions, max_nr_regions)
