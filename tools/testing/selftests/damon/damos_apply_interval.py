@@ -48,6 +48,12 @@ def main():
         if err != None:
             print('stats update failed: %s' % err)
             exit(1)
+    proc.terminate()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamod stop failed: %s' % err)
+        exit(1)
+
     schemes = kdamonds.kdamonds[0].contexts[0].schemes
     for s in schemes:
         if s.stats is None:
