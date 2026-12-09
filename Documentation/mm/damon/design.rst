@@ -153,9 +153,11 @@ too large to be handled with the type.  ARM (32-bit) with large physical
 address extension is an example.  For such cases, a per-operations set
 parameter called ``address unit`` is provided.  It represents the scale factor
 that needs to be multiplied to the core layer's address for calculating real
-address on the given address space.  Support of ``address unit`` parameter is
-up to each operations set implementation.  ``paddr`` is the only operations set
-implementation that supports the parameter.
+address on the given address space.  It is samely applied to size parameters in
+bytes unit.  For example, quota bytes is in the addr_unit count, not real
+bytes, if ``address_unit`` is set to >1 value.  Support of ``address unit``
+parameter is up to each operations set implementation.  ``paddr`` is the only
+operations set implementation that supports the parameter.
 
 If the value is smaller than ``PAGE_SIZE``, only a power of two should be used.
 
