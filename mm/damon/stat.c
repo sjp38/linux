@@ -30,7 +30,7 @@ static const struct kernel_param_ops enabled_param_ops = {
 static bool enabled __read_mostly = IS_ENABLED(
 	CONFIG_DAMON_STAT_ENABLED_DEFAULT);
 module_param_cb(enabled, &enabled_param_ops, NULL, 0600);
-MODULE_PARM_DESC(enabled, "Enable of disable DAMON_STAT");
+MODULE_PARM_DESC(enabled, "Enable or disable DAMON_STAT");
 
 static u64 estimated_memory_bandwidth __read_mostly;
 module_param(estimated_memory_bandwidth, ullong, 0400);
