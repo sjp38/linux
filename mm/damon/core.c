@@ -867,8 +867,17 @@ void damon_add_target(struct damon_ctx *ctx, struct damon_target *t)
 	list_add_tail(&t->list, &ctx->adaptive_targets);
 }
 
-/*
- * Assign the struct pid of the given pid number to the given target.
+/**
+ * damon_set_target_pid() - Assign a struct pid to a monitoring target.
+ * @t:		The monitoring target to set the pid.
+ * @pid:	The pid number of the monitoring target process.
+ *
+ * This function finds the struct pid for @pid and assigns it to @t.  @t
+ * must be a newly created target that has no struct pid assigned yet,
+ * and hence this function must be called only once for a target.  The
+ * t->pid reference will be released by cleanup_target().
+ *
+ * Return: 0 on success, negative error code otherwise.
  */
 int damon_set_target_pid(struct damon_target *t, int pid)
 {
