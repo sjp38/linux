@@ -1057,3 +1057,28 @@ class ReportProducer:
         return write_file(
                 os.path.join(self.sysfs_dir(), 'producer_state'),
                 self.producer_state)
+
+class ReportProducers:
+    producers = None
+
+    def __init__(self, producers=None):
+        if producers is None:
+            producers = []
+        self.producers = producers
+        for idx, producer in enumerate(self.producers):
+            producer.producers = self
+            producer.idx = idx
+
+    def sysfs_dir(self):
+        return os.path.join(sysfs_root, 'reports', 'producers')
+
+    def write(self):
+        err = write_file(os.path.join(self.sysfs_dir(), 'nr_producers'),
+                         len(self.producers))
+        if err is not None:
+            return err
+        for producer in self.producers:
+            err = producer.write()
+            if err is not None:
+                return err
+        return None
