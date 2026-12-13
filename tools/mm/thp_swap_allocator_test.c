@@ -44,6 +44,8 @@
 	"/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpout"
 #define SWPOUT_FALLBACK_PATH \
 	"/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpout_fallback"
+#define SWPIN_PATH \
+	"/sys/kernel/mm/transparent_hugepage/hugepages-64kB/stats/swpin"
 
 static void *aligned_alloc_mem(size_t size, size_t alignment)
 {
@@ -116,11 +118,38 @@ static unsigned long read_stat(const char *path)
 	return value;
 }
 
+static unsigned long read_vmstat(const char *stat)
+{
+	char name[128];
+	unsigned long value, ret = 0;
+	FILE *file = fopen("/proc/vmstat", "r");
+
+	if (!file) {
+		perror("fopen");
+		return 0;
+	}
+
+	while (fscanf(file, "%127s %lu", name, &value) == 2) {
+		if (!strcmp(name, stat)) {
+			ret = value;
+			break;
+		}
+	}
+
+	fclose(file);
+	return ret;
+}
+
 int main(int argc, char *argv[])
 {
 	int use_small_folio = 0, aligned_swapin = 0;
 	void *mem1 = NULL, *mem2 = NULL;
 	int i;
+
+	if (sysconf(_SC_PAGESIZE) != ALIGNMENT_SMALLFOLIO) {
+		fprintf(stderr, "Only 4KB page size is supported\n");
+		return EXIT_FAILURE;
+	}
 
 	for (i = 1; i < argc; ++i) {
 		if (strcmp(argv[i], "-s") == 0)
@@ -167,16 +196,14 @@ int main(int argc, char *argv[])
 
 	/* iterations with newly created mTHP, swap-in, and swap-out */
 	for (i = 0; i < 100; ++i) {
-		unsigned long initial_swpout;
-		unsigned long initial_swpout_fallback;
-		unsigned long final_swpout;
-		unsigned long final_swpout_fallback;
-		unsigned long swpout_inc;
-		unsigned long swpout_fallback_inc;
+		unsigned long swpout, swpout_fallback, swpin, pswpin;
+		long swpin_4k;
 		double fallback_percentage;
 
-		initial_swpout = read_stat(SWPOUT_PATH);
-		initial_swpout_fallback = read_stat(SWPOUT_FALLBACK_PATH);
+		swpout = read_stat(SWPOUT_PATH);
+		swpout_fallback = read_stat(SWPOUT_FALLBACK_PATH);
+		swpin = read_stat(SWPIN_PATH);
+		pswpin = read_vmstat("pswpin");
 
 		/*
 		 * The following setup creates a 1:1 ratio of mTHP to small folios
@@ -213,17 +240,16 @@ int main(int argc, char *argv[])
 			}
 		}
 
-		final_swpout = read_stat(SWPOUT_PATH);
-		final_swpout_fallback = read_stat(SWPOUT_FALLBACK_PATH);
+		swpout = read_stat(SWPOUT_PATH) - swpout;
+		swpout_fallback = read_stat(SWPOUT_FALLBACK_PATH) - swpout_fallback;
+		swpin = read_stat(SWPIN_PATH) - swpin;
+		pswpin = read_vmstat("pswpin") - pswpin;
+		/* Estimate 4KB swap-ins assuming no other mTHP sizes are used */
+		swpin_4k = (long)pswpin - (long)swpin * (MTHP_FOLIO_SIZE / ALIGNMENT_SMALLFOLIO);
+		fallback_percentage = (double)swpout_fallback / (swpout_fallback + swpout) * 100;
 
-		swpout_inc = final_swpout - initial_swpout;
-		swpout_fallback_inc = final_swpout_fallback - initial_swpout_fallback;
-
-		fallback_percentage = (double)swpout_fallback_inc /
-			(swpout_fallback_inc + swpout_inc) * 100;
-
-		printf("Iteration %d: swpout inc: %lu, swpout fallback inc: %lu, Fallback percentage: %.2f%%\n",
-				i + 1, swpout_inc, swpout_fallback_inc, fallback_percentage);
+		printf("Iter %d: swpout(64K) %lu, fallback %lu (%.2f%%), swpin(64K/4K) %lu/%ld\n",
+		       i + 1, swpout, swpout_fallback, fallback_percentage, swpin, swpin_4k);
 	}
 
 	free(mem1);
