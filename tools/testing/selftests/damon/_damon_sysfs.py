@@ -1022,3 +1022,38 @@ class Kdamonds:
             if err is not None:
                 return err
         return None
+
+class ReportProducer:
+    report_type = None
+    producer_state = None
+    addr_start = None
+    addr_end = None
+    producers = None
+    idx = None
+
+    def __init__(self, report_type, producer_state, addr_start=0, addr_end=0):
+        self.report_type = report_type
+        self.producer_state = producer_state
+        self.addr_start = addr_start
+        self.addr_end = addr_end
+
+    def sysfs_dir(self):
+        return os.path.join(self.producers.sysfs_dir(), '%d' % self.idx)
+
+    def write(self):
+        err = write_file(
+                os.path.join(self.sysfs_dir(), 'report_type'),
+                self.report_type)
+        if err is not None:
+            return err
+        err = write_file(
+                os.path.join(self.sysfs_dir(), 'addr_start'), self.addr_start)
+        if err is not None:
+            return err
+        err = write_file(
+                os.path.join(self.sysfs_dir(), 'addr_start'), self.addr_end)
+        if err is not None:
+            return err
+        return write_file(
+                os.path.join(self.sysfs_dir(), 'producer_state'),
+                self.producer_state)
