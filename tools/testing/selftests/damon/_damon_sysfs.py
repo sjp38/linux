@@ -1058,6 +1058,10 @@ class ReportProducer:
                 os.path.join(self.sysfs_dir(), 'producer_state'),
                 self.producer_state)
 
+    def submit(self):
+        return write_file(os.path.join(self.sysfs_dir(), 'producer_state'),
+                          'submit')
+
 class ReportProducers:
     producers = None
 
