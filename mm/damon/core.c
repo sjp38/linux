@@ -2488,20 +2488,29 @@ static unsigned long damon_get_intervals_score(struct damon_ctx *c)
 {
 	struct damon_target *t;
 	struct damon_region *r;
-	unsigned long sz_region, max_access_events = 0, access_events = 0;
-	unsigned long target_access_events;
+	unsigned long sz_region;
+	u64 max_access_events = 0, access_events = 0;
+	u64 target_access_events, score, quotient, remainder;
 	unsigned long goal_bp = c->attrs.intervals_goal.access_bp;
 
 	damon_for_each_target(t, c) {
 		damon_for_each_region(r, t) {
 			sz_region = damon_sz_region(r);
-			max_access_events += sz_region * c->attrs.aggr_samples;
-			access_events += sz_region * r->nr_accesses;
+			max_access_events += (u64)sz_region * c->attrs.aggr_samples;
+			access_events += (u64)sz_region * r->nr_accesses;
 		}
 	}
-	target_access_events = max_access_events * goal_bp / 10000;
+	target_access_events = div64_u64_rem(max_access_events, 10000,
+					     &remainder);
+	target_access_events = target_access_events * goal_bp +
+		div64_u64(remainder * goal_bp, 10000);
 	target_access_events = target_access_events ? : 1;
-	return mult_frac(access_events, 10000, target_access_events);
+	score = div64_u64_rem(access_events, target_access_events,
+			      &remainder);
+	quotient = div64_u64_rem(remainder * 100, target_access_events,
+				 &remainder);
+	return score * 10000 + quotient * 100 +
+		div64_u64(remainder * 100, target_access_events);
 }
 
 static unsigned long damon_feed_loop_next_input(unsigned long last_input,
