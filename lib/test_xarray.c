@@ -372,7 +372,7 @@ static noinline void check_xa_shrink(struct xarray *xa)
 
 static noinline void check_xa_root_offset(struct xarray *xa)
 {
-	DEFINE_XARRAY(tmp);
+	static DEFINE_XARRAY(tmp);
 	struct xa_node *node;
 
 	/* Free two nodes with non-zero offsets so the slab can reuse them */
