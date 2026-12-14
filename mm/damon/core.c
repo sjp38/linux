@@ -3730,7 +3730,8 @@ static void damon_merge_two_regions(struct damon_ctx *ctx,
 
 	l->nr_accesses = div64_u64((u64)l->nr_accesses * sz_l +
 			(u64)r->nr_accesses * sz_r, sz_l + sz_r);
-	l->age = (l->age * sz_l + r->age * sz_r) / (sz_l + sz_r);
+	l->age = div64_u64((u64)l->age * sz_l +
+			(u64)r->age * sz_r, sz_l + sz_r);
 	l->ar.end = r->ar.end;
 
 	i = 0;
