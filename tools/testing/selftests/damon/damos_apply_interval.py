@@ -42,6 +42,8 @@ def main():
     err = kdamonds.start()
     if err != None:
         print('kdamond start failed: %s' % err)
+        proc.terminate()
+        proc.wait()
         exit(1)
 
     while proc.poll() == None:
@@ -50,11 +52,13 @@ def main():
         if err != None:
             print('stats update failed: %s' % err)
             proc.terminate()
+            proc.wait()
             err = kdamonds.stop()
             if err is not None:
                 print('kdamond stop fail: %s' % err)
             exit(1)
     proc.terminate()
+    proc.wait()
     err = kdamonds.stop()
     if err is not None:
         print('kdamod stop failed: %s' % err)
