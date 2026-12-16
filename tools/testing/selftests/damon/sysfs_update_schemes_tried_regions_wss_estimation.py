@@ -28,6 +28,7 @@ def pass_wss_estimation(sz_region):
     err = kdamonds.start()
     if err != None:
         print('kdamond start failed: %s' % err)
+        proc.terminate()
         exit(1)
 
     wss_collected = []
@@ -36,6 +37,10 @@ def pass_wss_estimation(sz_region):
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
             print('tried bytes update failed: %s' % err)
+            proc.terminate()
+            err = kdamond.stop()
+            if err is not None:
+                print('kdamonds stop fail: %s' % err)
             exit(1)
 
         wss_collected.append(
