@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
 	int access_time_ms;
 	enum access_mode mode = ACCESS_MODE_ONCE;
 
-	int i;
+	int i, j;
 
 	if (argc < 4) {
 		printf("Usage: %s <number> <size (bytes)> <time (ms)> [mode]\n",
@@ -44,8 +44,20 @@ int main(int argc, char *argv[])
 	}
 
 	regions = malloc(sizeof(*regions) * nr_regions);
-	for (i = 0; i < nr_regions; i++)
+	if (!regions) {
+		printf("regions alloc fail\n");
+		return -1;
+	}
+	for (i = 0; i < nr_regions; i++) {
 		regions[i] = malloc(sz_region);
+		if (!regions[i]) {
+			printf("region %d alloc fail\n", i);
+			for (j = 0; j < i; j++)
+				free(regions[j]);
+			free(regions);
+			return -1;
+		}
+	}
 
 	do {
 		for (i = 0; i < nr_regions; i++) {
