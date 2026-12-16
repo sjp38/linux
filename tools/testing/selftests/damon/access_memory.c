@@ -56,5 +56,9 @@ int main(int argc, char *argv[])
 		}
 	} while (mode == ACCESS_MODE_REPEAT);
 
+	for (i = 0; i < nr_regions; i++)
+		free(regions[i]);
+	free(regions);
+
 	return 0;
 }
