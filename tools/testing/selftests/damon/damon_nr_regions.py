@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
@@ -36,51 +37,30 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
 
     err = kdamonds.start()
     if err is not None:
-        proc.terminate()
-        proc.wait()
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     collected_nr_regions = []
     while proc.poll() is None:
         time.sleep(0.1)
         err = kdamonds.kdamonds[0].update_schemes_tried_regions()
         if err is not None:
-            proc.terminate()
-            proc.wait()
-            print('tried regions update failed: %s' % err)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions update failed: %s' % err)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         if scheme.tried_regions is None:
-            proc.terminate()
-            proc.wait()
-            print('tried regions is not collected')
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions is not collected')
 
         nr_tried_regions = len(scheme.tried_regions)
         if nr_tried_regions <= 0:
-            proc.terminate()
-            proc.wait()
-            print('tried regions is not created')
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions is not created')
         collected_nr_regions.append(nr_tried_regions)
         if len(collected_nr_regions) > 10:
             break
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamond stop fail: %s' % err)
+    _common.cleanup_vaddr(
+            proc, kdamonds, None)
 
     test_name = 'nr_regions test with %d/%d/%d real/min/max nr_regions' % (
             real_nr_regions, min_nr_regions, max_nr_regions)
@@ -119,10 +99,7 @@ def main():
 
     err = kdamonds.start()
     if err is not None:
-        proc.terminate()
-        proc.wait()
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     # wait until the real regions are found
     time.sleep(3)
@@ -133,50 +110,26 @@ def main():
     attrs.update_us = 100000
     err = kdamonds.kdamonds[0].commit()
     if err is not None:
-        proc.terminate()
-        proc.wait()
-        print('commit failed: %s' % err)
-        err = kdamonds.stop()
-        if err is not None:
-            print('kdamonds stop fail: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, kdamonds, 'commit failed: %s' % err)
     # wait for next merge operation is executed
     time.sleep(0.3)
 
     err = kdamonds.kdamonds[0].update_schemes_tried_regions()
     if err is not None:
-        proc.terminate()
-        proc.wait()
-        print('tried regions update failed: %s' % err)
-        err = kdamonds.stop()
-        if err is not None:
-            print('kdamonds stop fail: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(
+                proc, kdamonds, 'tried regions update failed: %s' % err)
 
     scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
     if scheme.tried_regions is None:
-        proc.terminate()
-        proc.wait()
-        print('tried regions is not collected')
-        err = kdamonds.stop()
-        if err is not None:
-            print('kdamonds stop fail: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(
+                proc, kdamonds, 'tried regions is not collected')
 
     nr_tried_regions = len(scheme.tried_regions)
     if nr_tried_regions <= 0:
-        proc.terminate()
-        proc.wait()
-        print('tried regions is not created')
-        err = kdamonds.stop()
-        if err is not None:
-            print('kdamonds stop fail: %s' % err)
-        exit(1)
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamonds stop fail: %s' % err)
+        _common.cleanup_vaddr(
+                proc, kdamonds, 'tried regions is not created')
+
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
     if nr_tried_regions > 7:
         print('fail online-tuned max_nr_regions: %d > 7' % nr_tried_regions)
