@@ -9,5 +9,6 @@ def cleanup_vaddr(proc, kdamonds, error):
         err = kdamonds.stop()
         if err is not None:
             print(err)
+            exit(1)
     if error is not None:
         exit(1)
