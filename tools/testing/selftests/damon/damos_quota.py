@@ -44,6 +44,8 @@ def main():
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
             print('tried bytes update failed: %s' % err)
+            proc.terminate()
+            proc.wait()
             err = kdamonds.stop()
             if err is not None:
                 print('kdamond stop fail: %s' % err)
@@ -51,6 +53,8 @@ def main():
         err = kdamonds.kdamonds[0].update_schemes_stats()
         if err != None:
             print('stats update failed: %s' % err)
+            proc.terminate()
+            proc.wait()
             err = kdamonds.stop()
             if err is not None:
                 print('kdamond stop fail: %s' % err)
@@ -60,6 +64,7 @@ def main():
         wss_collected.append(scheme.tried_bytes)
         nr_quota_exceeds = scheme.stats.qt_exceeds
     proc.terminate()
+    proc.wait()
     err = kdamonds.stop()
     if err is not None:
         print('kdamond stop fail: %s' % err)
