@@ -66,7 +66,9 @@ def main():
             print(f'after: {json.dumps(after_commit_status, indent=2)}')
             exit(1)
     finally:
-        kdamonds.stop()
+        err = kdamonds.stop()
+        if err is not None:
+            print('kdamonds stop fail: %s' % err)
 
 if __name__ == '__main__':
     main()
