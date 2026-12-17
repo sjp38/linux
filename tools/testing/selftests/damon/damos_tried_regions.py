@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def main():
@@ -26,44 +27,29 @@ def main():
 
     err = kdamonds.start()
     if err is not None:
-        proc.terminate()
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None,'kdamond start failed: %s' % err)
 
     collected_nr_regions = []
     while proc.poll() is None:
         time.sleep(0.1)
         err = kdamonds.kdamonds[0].update_schemes_tried_regions()
         if err is not None:
-            proc.terminate()
-            print('tried regions update failed: %s' % err)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions update failed: %s' % err)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         if scheme.tried_regions is None:
-            proc.terminate()
-            print('tried regions is not collected')
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions is not collected')
 
         nr_tried_regions = len(scheme.tried_regions)
         if nr_tried_regions <= 0:
-            proc.terminate()
-            print('tried regions is not created')
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried regions is not created')
         collected_nr_regions.append(nr_tried_regions)
         if len(collected_nr_regions) > 10:
             break
-    proc.terminate()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamond stop fail: %s' % err)
-        exit(1)
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
     collected_nr_regions.sort()
     sample = collected_nr_regions[4]
