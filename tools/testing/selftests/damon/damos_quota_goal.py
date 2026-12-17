@@ -79,5 +79,8 @@ def main():
             exit(1)
         last_effective_bytes = goal.effective_bytes
 
+    if score_values_to_test:
+        print('WARNING: untested quota goal scores: %s' % score_values_to_test)
+
 if __name__ == '__main__':
     main()
