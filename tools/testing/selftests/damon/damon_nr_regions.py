@@ -37,6 +37,7 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
     err = kdamonds.start()
     if err is not None:
         proc.terminate()
+        proc.wait()
         print('kdamond start failed: %s' % err)
         exit(1)
 
@@ -46,6 +47,7 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
         err = kdamonds.kdamonds[0].update_schemes_tried_regions()
         if err is not None:
             proc.terminate()
+            proc.wait()
             print('tried regions update failed: %s' % err)
             err = kdamonds.stop()
             if err is not None:
@@ -55,6 +57,7 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         if scheme.tried_regions is None:
             proc.terminate()
+            proc.wait()
             print('tried regions is not collected')
             err = kdamonds.stop()
             if err is not None:
@@ -64,6 +67,7 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
         nr_tried_regions = len(scheme.tried_regions)
         if nr_tried_regions <= 0:
             proc.terminate()
+            proc.wait()
             print('tried regions is not created')
             err = kdamonds.stop()
             if err is not None:
@@ -73,6 +77,7 @@ def test_nr_regions(real_nr_regions, min_nr_regions, max_nr_regions):
         if len(collected_nr_regions) > 10:
             break
     proc.terminate()
+    proc.wait()
     err = kdamonds.stop()
     if err is not None:
         print('kdamond stop fail: %s' % err)
@@ -115,6 +120,7 @@ def main():
     err = kdamonds.start()
     if err is not None:
         proc.terminate()
+        proc.wait()
         print('kdamond start failed: %s' % err)
         exit(1)
 
@@ -128,7 +134,11 @@ def main():
     err = kdamonds.kdamonds[0].commit()
     if err is not None:
         proc.terminate()
+        proc.wait()
         print('commit failed: %s' % err)
+        err = kdamonds.stop()
+        if err is not None:
+            print('kdamonds stop fail: %s' % err)
         exit(1)
     # wait for next merge operation is executed
     time.sleep(0.3)
@@ -136,21 +146,37 @@ def main():
     err = kdamonds.kdamonds[0].update_schemes_tried_regions()
     if err is not None:
         proc.terminate()
+        proc.wait()
         print('tried regions update failed: %s' % err)
+        err = kdamonds.stop()
+        if err is not None:
+            print('kdamonds stop fail: %s' % err)
         exit(1)
 
     scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
     if scheme.tried_regions is None:
         proc.terminate()
+        proc.wait()
         print('tried regions is not collected')
+        err = kdamonds.stop()
+        if err is not None:
+            print('kdamonds stop fail: %s' % err)
         exit(1)
 
     nr_tried_regions = len(scheme.tried_regions)
     if nr_tried_regions <= 0:
         proc.terminate()
+        proc.wait()
         print('tried regions is not created')
+        err = kdamonds.stop()
+        if err is not None:
+            print('kdamonds stop fail: %s' % err)
         exit(1)
     proc.terminate()
+    proc.wait()
+    err = kdamonds.stop()
+    if err is not None:
+        print('kdamonds stop fail: %s' % err)
 
     if nr_tried_regions > 7:
         print('fail online-tuned max_nr_regions: %d > 7' % nr_tried_regions)
