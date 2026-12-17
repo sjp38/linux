@@ -38,6 +38,11 @@ Further doing below and putting the results will be helpful.
 - Measure impacts on benchmarks or real world workloads for performance
   changes.
 
+If you receive comments to your patches, please address those, and give
+additional time (~1 day) for others to add more comments.  Only after
+reasonably ensuring there are no more comments, post a new version of your
+patches.
+
 Key cycle dates
 ---------------
 
