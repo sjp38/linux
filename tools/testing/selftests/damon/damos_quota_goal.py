@@ -30,6 +30,8 @@ def main():
 
     err = kdamonds.start()
     if err != None:
+        proc.terminate()
+        proc.wait()
         print('kdamond start failed: %s' % err)
         exit(1)
 
@@ -44,6 +46,8 @@ def main():
 
         err = kdamonds.kdamonds[0].commit_schemes_quota_goals()
         if err is not None:
+            proc.terminate()
+            proc.wait()
             print('commit_schemes_quota_goals failed: %s' % err)
             err = kdamonds.stop()
             if err is not None:
@@ -52,6 +56,8 @@ def main():
 
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
+            proc.terminate()
+            proc.wait()
             print('before-update_schemes_effective_quotas failed: %s' % err)
             err = kdamonds.stop()
             if err is not None:
@@ -63,6 +69,8 @@ def main():
 
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
+            proc.terminate()
+            proc.wait()
             print('after-update_schemes_effective_quotas failed: %s' % err)
             err = kdamonds.stop()
             if err is not None:
@@ -78,6 +86,8 @@ def main():
             # effective quota was already minimum that cannot be more reduced
             if expect_increase is False and last_effective_bytes == 1:
                 continue
+            proc.terminate()
+            proc.wait()
             print('effective bytes not changed: %d' % goal.effective_bytes)
             err = kdamonds.stop()
             if err is not None:
@@ -86,6 +96,8 @@ def main():
 
         increased = last_effective_bytes < goal.effective_bytes
         if expect_increase != increased:
+            proc.terminate()
+            proc.wait()
             print('expectation of increase (%s) != increased (%s)' %
                   (expect_increase, increased))
             err = kdamonds.stop()
@@ -94,6 +106,7 @@ def main():
             exit(1)
         last_effective_bytes = goal.effective_bytes
     proc.terminate()
+    proc.wait()
     err = kdamonds.stop()
     if err is not None:
         print('kdamond stop fail: %s' % err)
