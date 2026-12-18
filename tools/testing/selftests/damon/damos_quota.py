@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def main():
@@ -34,8 +35,7 @@ def main():
 
     err = kdamonds.start()
     if err != None:
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     wss_collected = []
     nr_quota_exceeds = 0
@@ -43,32 +43,17 @@ def main():
         time.sleep(0.1)
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
-            print('tried bytes update failed: %s' % err)
-            proc.terminate()
-            proc.wait()
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried bytes update failed: %s' % err)
         err = kdamonds.kdamonds[0].update_schemes_stats()
         if err != None:
-            print('stats update failed: %s' % err)
-            proc.terminate()
-            proc.wait()
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'stats update failed: %s' % err)
 
         scheme = kdamonds.kdamonds[0].contexts[0].schemes[0]
         wss_collected.append(scheme.tried_bytes)
         nr_quota_exceeds = scheme.stats.qt_exceeds
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamond stop fail: %s' % err)
-        exit(1)
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
     nr_expected_quota_exceeds = 0
     for idx, wss in enumerate(wss_collected):
