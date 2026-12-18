@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def pass_wss_estimation(sz_region):
@@ -27,32 +28,19 @@ def pass_wss_estimation(sz_region):
 
     err = kdamonds.start()
     if err != None:
-        print('kdamond start failed: %s' % err)
-        proc.terminate()
-        proc.wait()
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     wss_collected = []
     while proc.poll() is None and len(wss_collected) < 40:
         time.sleep(0.1)
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
-            print('tried bytes update failed: %s' % err)
-            proc.terminate()
-            proc.wait()
-            err = kdamond.stop()
-            if err is not None:
-                print('kdamonds stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds, 'tried bytes update failed: %s' % err)
 
         wss_collected.append(
                 kdamonds.kdamonds[0].contexts[0].schemes[0].tried_bytes)
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamond stop failed: %s' % err)
-        exit(1)
+    _common.cleanup_vaddr(proc, kdamonds, None)
     if len(wss_collected) < 40:
         print('not enough tried_bytes snapshots collected; skipping')
         exit(_damon_sysfs.ksft_skip)
