@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def main():
@@ -41,28 +42,15 @@ def main():
 
     err = kdamonds.start()
     if err != None:
-        print('kdamond start failed: %s' % err)
-        proc.terminate()
-        proc.wait()
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     while proc.poll() == None:
         time.sleep(0.1)
         err = kdamonds.kdamonds[0].update_schemes_stats()
         if err != None:
-            print('stats update failed: %s' % err)
-            proc.terminate()
-            proc.wait()
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamod stop failed: %s' % err)
-        exit(1)
+            _common.cleanup_vaddr(proc, kdamonds,
+                                  'stats update failed: %s' % err)
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
     schemes = kdamonds.kdamonds[0].contexts[0].schemes
     for s in schemes:
