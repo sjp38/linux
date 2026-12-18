@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def main():
@@ -30,10 +31,7 @@ def main():
 
     err = kdamonds.start()
     if err != None:
-        proc.terminate()
-        proc.wait()
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     score_values_to_test = [0, 15000, 5000, 18000]
     while proc.poll() == None:
@@ -46,36 +44,24 @@ def main():
 
         err = kdamonds.kdamonds[0].commit_schemes_quota_goals()
         if err is not None:
-            proc.terminate()
-            proc.wait()
-            print('commit_schemes_quota_goals failed: %s' % err)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds,
+                    'commit_schemes_quota_goals failed: %s' % err)
 
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
-            proc.terminate()
-            proc.wait()
-            print('before-update_schemes_effective_quotas failed: %s' % err)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds,
+                    'before-update_schemes_effective_quotas failed: %s' % err)
         last_effective_bytes = goal.effective_bytes
 
         time.sleep(0.5)
 
         err = kdamonds.kdamonds[0].update_schemes_effective_quotas()
         if err is not None:
-            proc.terminate()
-            proc.wait()
-            print('after-update_schemes_effective_quotas failed: %s' % err)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds,
+                    'after-update_schemes_effective_quotas failed: %s' % err)
 
         print('score: %s, effective quota: %d -> %d (%.3fx)' % (
             goal.current_value, last_effective_bytes, goal.effective_bytes,
@@ -86,31 +72,18 @@ def main():
             # effective quota was already minimum that cannot be more reduced
             if expect_increase is False and last_effective_bytes == 1:
                 continue
-            proc.terminate()
-            proc.wait()
-            print('effective bytes not changed: %d' % goal.effective_bytes)
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds,
+                    'effective bytes not changed: %d' % goal.effective_bytes)
 
         increased = last_effective_bytes < goal.effective_bytes
         if expect_increase != increased:
-            proc.terminate()
-            proc.wait()
-            print('expectation of increase (%s) != increased (%s)' %
-                  (expect_increase, increased))
-            err = kdamonds.stop()
-            if err is not None:
-                print('kdamond stop fail: %s' % err)
-            exit(1)
+            _common.cleanup_vaddr(
+                    proc, kdamonds,
+                    'expectation of increase (%s) != increased (%s)' %
+                    (expect_increase, increased))
         last_effective_bytes = goal.effective_bytes
-    proc.terminate()
-    proc.wait()
-    err = kdamonds.stop()
-    if err is not None:
-        print('kdamond stop fail: %s' % err)
-        exit(1)
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
     if score_values_to_test:
         print('WARNING: untested quota goal scores: %s' % score_values_to_test)
