@@ -5,6 +5,7 @@ import os
 import subprocess
 import time
 
+import _common
 import _damon_sysfs
 
 def main():
@@ -36,10 +37,7 @@ def main():
             proc.wait()
             print('kdamond has no refresh_ms file; skipping')
             exit(_damon_sysfs.ksft_skip)
-        proc.terminate()
-        proc.wait()
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     scheme = kdamond.contexts[0].schemes[0]
     nr_tried_path = os.path.join(scheme.sysfs_dir(), 'stats', 'nr_tried')
@@ -63,9 +61,7 @@ def main():
                 break
             time.sleep(0.1)
     finally:
-        kdamonds.stop()
-        proc.terminate()
-        proc.wait()
+        _common.cleanup_vaddr(proc, kdamonds, None)
 
     if nr_tried == 0:
         print('refresh_ms did not auto-update the schemes stats')
