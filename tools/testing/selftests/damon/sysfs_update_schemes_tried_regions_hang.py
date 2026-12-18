@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import _common
 import _damon_sysfs
 
 def main():
@@ -22,14 +23,15 @@ def main():
 
     err = kdamonds.start()
     if err != None:
-        print('kdamond start failed: %s' % err)
-        exit(1)
+        _common.cleanup_vaddr(proc, None, 'kdamond start failed: %s' % err)
 
     while proc.poll() == None:
         err = kdamonds.kdamonds[0].update_schemes_tried_bytes()
         if err != None:
             print('tried bytes update failed: %s' % err)
             exit(1)
+
+    _common.cleanup_vaddr(proc, kdamonds, None)
 
 if __name__ == '__main__':
     main()
