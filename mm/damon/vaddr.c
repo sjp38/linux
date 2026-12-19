@@ -539,9 +539,11 @@ static bool damon_va_young_addr(struct folio *folio, pte_t *pte, pmd_t *pmd,
 
 static bool damon_va_filter_match(struct damon_filter *filter,
 		struct folio *folio, pte_t *pte, pmd_t *pmd,
-		struct mm_struct *mm, unsigned long addr)
+		struct mm_struct *mm, unsigned long addr,
+		struct damon_ctx *ctx)
 {
 	bool matched = false;
+	struct damon_addr_range addr_range;
 
 	switch (filter->type) {
 	case DAMON_FILTER_TYPE_PGIDLE_UNSET:
@@ -558,6 +560,13 @@ static bool damon_va_filter_match(struct damon_filter *filter,
 			matched = !damon_va_young_addr(folio, pte, pmd, mm,
 					addr);
 		break;
+	case DAMON_FILTER_TYPE_REPORT_MADE:
+		addr_range.start = addr;
+		addr_range.end = addr_range.start + 1;
+		matched = damon_report_exist(filter->report_type, &addr_range,
+				jiffies - usecs_to_jiffies(
+					ctx->attrs.sample_interval));
+		break;
 	default:
 		return damon_ops_filter_match(filter, folio);
 	}
@@ -566,13 +575,13 @@ static bool damon_va_filter_match(struct damon_filter *filter,
 
 static bool damon_va_filter_pass(struct folio *folio, struct damon_probe *p,
 		pte_t *pte, pmd_t *pmd, struct mm_struct *mm,
-		unsigned long addr)
+		unsigned long addr, struct damon_ctx *ctx)
 {
 	struct damon_filter *f;
 	bool pass = true;
 
 	damon_for_each_filter(f, p) {
-		if (damon_va_filter_match(f, folio, pte, pmd, mm, addr)) {
+		if (damon_va_filter_match(f, folio, pte, pmd, mm, addr, ctx)) {
 			pass = f->allow;
 			break;
 		}
@@ -595,7 +604,7 @@ static void damon_va_probe_folio(struct damon_ctx *ctx,
 
 	damon_for_each_probe(probe, ctx) {
 		if (damon_va_filter_pass(folio, probe, pte, pmd, mm,
-					r->sampling_addr))
+					r->sampling_addr, ctx))
 			r->probe_hits[i]++;
 		i++;
 	}
