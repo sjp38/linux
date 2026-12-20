@@ -1051,7 +1051,7 @@ class ReportProducer:
         if err is not None:
             return err
         err = write_file(
-                os.path.join(self.sysfs_dir(), 'addr_start'), self.addr_end)
+                os.path.join(self.sysfs_dir(), 'addr_end'), self.addr_end)
         if err is not None:
             return err
         return write_file(
