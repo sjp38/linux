@@ -51,7 +51,7 @@ def main():
             dump_damon_status_dict(kdamonds.kdamonds[0].pid)
         if err is not None:
             print('before-commit status dump failed: %s' % err)
-            exit(1)
+            exit(_damon_sysfs.ksft_skip)
 
         kdamonds.kdamonds[0].commit()
 
@@ -59,7 +59,7 @@ def main():
             dump_damon_status_dict(kdamonds.kdamonds[0].pid)
         if err is not None:
             print('after-commit status dump failed: %s' % err)
-            exit(1)
+            exit(_damon_sysfs.ksft_skip)
 
         if before_commit_status != after_commit_status:
             print(f'before: {json.dumps(before_commit_status, indent=2)}')

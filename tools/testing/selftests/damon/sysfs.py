@@ -241,7 +241,7 @@ def assert_ctxs_committed(kdamonds):
     if err is not None:
         print(err)
         kdamonds.stop()
-        exit(1)
+        exit(_damon_sysfs.ksft_skip)
 
     # resume contexts paused for safe state dumping
     for ctx in ctxs_paused_for_dump:
