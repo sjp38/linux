@@ -3,16 +3,12 @@
  * Artificial memory access program for testing DAMON.
  */
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <sys/prctl.h>
-
-enum access_mode {
-	ACCESS_MODE_ONCE,
-	ACCESS_MODE_REPEAT,
-};
+#include <time.h>
 
 int main(int argc, char *argv[])
 {
@@ -21,7 +17,7 @@ int main(int argc, char *argv[])
 	int nr_regions;
 	int sz_region;
 	int access_time_ms;
-	enum access_mode mode = ACCESS_MODE_ONCE;
+	bool do_repeat = false;
 
 	int i, j;
 
@@ -36,7 +32,7 @@ int main(int argc, char *argv[])
 	access_time_ms = atoi(argv[3]);
 
 	if (argc > 4 && !strcmp(argv[4], "repeat"))
-		mode = ACCESS_MODE_REPEAT;
+		do_repeat = true;
 
 	if (prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0)) {
 		printf("prctl(PR_SET_THP_DISABLE) failed.\n");
@@ -66,7 +62,7 @@ int main(int argc, char *argv[])
 					< access_time_ms)
 				memset(regions[i], i, sz_region);
 		}
-	} while (mode == ACCESS_MODE_REPEAT);
+	} while (do_repeat);
 
 	for (i = 0; i < nr_regions; i++)
 		free(regions[i]);
