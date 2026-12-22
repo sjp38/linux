@@ -836,11 +836,6 @@ enum damon_report_type {
 struct damon_report {
 	enum damon_report_type type;
 	struct damon_addr_range addr_range;
-/* private: */
-	/* when this report is generated */
-	unsigned long jiffies;
-	/* synchronize reader/writer */
-	seqcount_t seq;
 };
 
 /**
