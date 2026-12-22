@@ -4986,26 +4986,15 @@ static int __init damon_init(void)
 	}
 
 	damon_report_queue.size = 1000;
-	damon_report_queue.reports = kmalloc_objs(*damon_report_queue.reports,
-			1000, GFP_KERNEL);
-	if (!damon_report_queue.reports) {
-		pr_err("report queue alloc fail\n");
-		kmem_cache_destroy(damon_region_cache);
-		damon_region_cache = NULL;
-		return -ENOMEM;
-	}
 	damon_report_queue.records = kmalloc_objs(*damon_report_queue.records,
 			1000, GFP_KERNEL);
 	if (!damon_report_queue.records) {
 		pr_err("report queue records alloc fail\n");
-		kfree(damon_report_queue.reports);
 		kmem_cache_destroy(damon_region_cache);
 		damon_region_cache = NULL;
 		return -ENOMEM;
 	}
 	for (i = 0; i < 1000; i++) {
-		damon_report_queue.reports[i].type = DAMON_REPORT_TYPE_NONE;
-		seqcount_init(&damon_report_queue.reports[i].seq);
 		damon_report_queue.records[i].report.type =
 			DAMON_REPORT_TYPE_NONE;
 		seqcount_init(&damon_report_queue.records[i].seq);
