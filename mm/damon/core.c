@@ -2699,14 +2699,12 @@ struct damon_report_record {
  * @lock:	Represent if this queue is being used by someone.
  * @tail:	Tail of the queue.
  * @size:	Size of the queue.
- * @reports:	Array of &struct damon_report.
  * @records:	Array of &struct damon_report_record.
  */
 struct damon_report_queue {
 	atomic_t lock;
 	atomic_t tail;
 	unsigned int size;
-	struct damon_report *reports;
 	struct damon_report_record *records;
 };
 
