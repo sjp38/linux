@@ -2681,6 +2681,19 @@ void damon_report_page_fault(struct vm_fault *vmf, bool huge_pmd)
 #endif
 
 /*
+ * struct damon_report_record - The record built with &struct damon_report.
+ *
+ * @report:	Received report information.
+ * @jiffies:	When this report is submitted.
+ * @seq:	Reader/writer synchronizer.
+ */
+struct damon_report_record {
+	struct damon_report report;
+	unsigned long jiffies;
+	seqcount_t seq;
+};
+
+/*
  * struct damon_report_queue - &struct damon_report queue.
  *
  * @lock:	Represent if this queue is being used by someone.
