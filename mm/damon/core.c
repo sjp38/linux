@@ -3274,6 +3274,7 @@ static phys_addr_t damos_calc_eligible_bytes(struct damon_ctx *c,
 	damon_for_each_target(t, c) {
 		damon_for_each_region(r, t) {
 			phys_addr_t addr, end_addr;
+			unsigned long last_jiffies = jiffies;
 
 			if (!damos_access_pattern_eligible(r, s, c))
 				continue;
@@ -3286,6 +3287,12 @@ static phys_addr_t damos_calc_eligible_bytes(struct damon_ctx *c,
 				phys_addr_t folio_start, folio_end;
 				phys_addr_t overlap_start, overlap_end;
 				phys_addr_t counted;
+
+				if (time_after(jiffies, last_jiffies +
+							HZ / 10)) {
+					cond_resched();
+					last_jiffies = jiffies;
+				}
 
 				folio = damon_get_folio(PHYS_PFN(addr));
 				if (!folio) {
@@ -3319,7 +3326,6 @@ static phys_addr_t damos_calc_eligible_bytes(struct damon_ctx *c,
 				addr = folio_end;
 				folio_put(folio);
 			}
-			cond_resched();
 		}
 	}
 
