@@ -1254,6 +1254,15 @@ int damon_set_attrs(struct damon_ctx *ctx, struct damon_attrs *attrs)
 }
 
 /**
+ * damon_ctx_attrs() - Return monitoring attributes of a given DAMON context.
+ * @ctx:	The context to get the attrs for.
+ */
+struct damon_attrs *damon_ctx_attrs(struct damon_ctx *ctx)
+{
+	return &ctx->attrs;
+}
+
+/**
  * damon_set_schemes() - Set data access monitoring based operation schemes.
  * @ctx:	monitoring context
  * @schemes:	array of the schemes
