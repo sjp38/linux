@@ -222,7 +222,8 @@ static bool damon_pa_filter_match(struct damon_filter *filter,
 		addr_range.end = addr_range.start + 1;
 		matched = damon_report_exist(filter->report_type, &addr_range,
 				jiffies -
-				usecs_to_jiffies(ctx->attrs.sample_interval));
+				usecs_to_jiffies(damon_ctx_attrs(
+						ctx)->sample_interval));
 		break;
 	default:
 		return damon_ops_filter_match(filter, folio);
