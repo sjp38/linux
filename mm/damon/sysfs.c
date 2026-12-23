@@ -2501,7 +2501,7 @@ static int damon_sysfs_add_target(struct damon_sysfs_target *sys_target,
 	}
 	t->obsolete = sys_target->obsolete;
 	return damon_sysfs_set_regions(t, sys_target->regions,
-			ctx->min_region_sz);
+			damon_ctx_min_region_sz(ctx));
 }
 
 static int damon_sysfs_add_targets(struct damon_ctx *ctx,
@@ -2560,11 +2560,11 @@ static int damon_sysfs_apply_inputs(struct damon_ctx *ctx,
 	err = damon_select_ops(ctx, ops_id);
 	if (err)
 		return err;
-	ctx->addr_unit = READ_ONCE(sys_ctx->addr_unit);
+	damon_set_addr_unit(ctx, READ_ONCE(sys_ctx->addr_unit));
 	/* addr_unit is respected by only DAMON_OPS_PADDR */
 	if (ops_id == DAMON_OPS_PADDR)
-		ctx->min_region_sz = max(
-				DAMON_MIN_REGION_SZ / ctx->addr_unit, 1);
+		damon_set_min_region_sz(ctx, max(DAMON_MIN_REGION_SZ /
+					damon_ctx_addr_unit(ctx), 1));
 	damon_set_pause(ctx, sys_ctx->pause);
 	err = damon_sysfs_set_attrs(ctx, sys_ctx->attrs);
 	if (err)
