@@ -2561,10 +2561,8 @@ static int damon_sysfs_apply_inputs(struct damon_ctx *ctx,
 	if (err)
 		return err;
 	damon_set_addr_unit(ctx, READ_ONCE(sys_ctx->addr_unit));
-	/* addr_unit is respected by only DAMON_OPS_PADDR */
-	if (ops_id == DAMON_OPS_PADDR)
-		damon_set_min_region_sz(ctx, max(DAMON_MIN_REGION_SZ /
-					damon_ctx_addr_unit(ctx), 1));
+	damon_set_min_region_sz(ctx, max(DAMON_MIN_REGION_SZ /
+				damon_ctx_addr_unit(ctx), 1));
 	damon_set_pause(ctx, sys_ctx->pause);
 	err = damon_sysfs_set_attrs(ctx, sys_ctx->attrs);
 	if (err)
