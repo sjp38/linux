@@ -2654,9 +2654,9 @@ static int damon_sysfs_upd_tuned_intervals(void *data)
 	struct damon_ctx *ctx = kdamond->damon_ctx;
 
 	kdamond->contexts->contexts_arr[0]->attrs->intervals->sample_us =
-		ctx->attrs.sample_interval;
+		damon_ctx_attrs(ctx)->sample_interval;
 	kdamond->contexts->contexts_arr[0]->attrs->intervals->aggr_us =
-		ctx->attrs.aggr_interval;
+		damon_ctx_attrs(ctx)->aggr_interval;
 	return 0;
 }
 
