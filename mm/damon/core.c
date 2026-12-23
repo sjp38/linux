@@ -1262,6 +1262,11 @@ struct damon_attrs *damon_ctx_attrs(struct damon_ctx *ctx)
 	return &ctx->attrs;
 }
 
+/**
+ * damon_set_pause() - Set pause parameter of a given DAMON context.
+ * @ctx:	The context to set the pause parameter for.
+ * @pause:	The pause parameter value.
+ */
 void damon_set_pause(struct damon_ctx *ctx, bool pause)
 {
 	ctx->pause = pause;
