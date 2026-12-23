@@ -171,7 +171,7 @@ static int damon_freq_subscore(struct damon_ctx *c,
 	unsigned int num, denom, samples_per_aggr;
 	struct damon_probe *p;
 
-	samples_per_aggr = damon_nr_samples_per_aggr(&c->attrs);
+	samples_per_aggr = damon_nr_samples_per_aggr(damon_ctx_attrs(c));
 	if (damon_has_probe_weights(c)) {
 		num = damon_probe_hits_wsum(r, false, true, c);
 		denom = 0;
@@ -188,6 +188,7 @@ int damon_hot_score(struct damon_ctx *c, struct damon_region *r,
 			struct damos *s)
 {
 	int freq_subscore;
+	struct damon_attrs *attrs;
 	u64 age_in_sec;
 	int age_in_log, age_subscore;
 	unsigned int freq_weight = s->quota.weight_nr_accesses;
@@ -196,8 +197,8 @@ int damon_hot_score(struct damon_ctx *c, struct damon_region *r,
 
 	freq_subscore = damon_freq_subscore(c, r);
 
-	age_in_sec = div_u64((u64)r->age * c->attrs.aggr_interval,
-			     USEC_PER_SEC);
+	attrs = damon_ctx_attrs(c);
+	age_in_sec = div_u64((u64)r->age * attrs->aggr_interval, USEC_PER_SEC);
 	if (age_in_sec)
 		age_in_log = min_t(int, ilog2(age_in_sec) + 1,
 				DAMON_MAX_AGE_IN_LOG);
