@@ -61,7 +61,7 @@ static int damon_stat_damon_call_fn(void *data)
 		return 0;
 	damon_stat_last_refresh_jiffies = jiffies;
 
-	aggr_interval_us = c->attrs.aggr_interval;
+	aggr_interval_us = damon_ctx_attrs(c)->aggr_interval;
 	estimated_memory_bandwidth = damon_estimated_bw(c);
 	damon_idletime_pcts(c, memory_idle_ms_percentiles);
 	return 0;
