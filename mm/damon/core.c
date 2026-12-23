@@ -2359,6 +2359,9 @@ static int __damon_commit_ctx(struct damon_ctx *dst, struct damon_ctx *src)
 	dst->maybe_corrupted = true;
 	if (!is_power_of_2(src->min_region_sz))
 		return -EINVAL;
+	/* addr_unit is respected by only DAMON_OPS_PADDR */
+	if (src->addr_unit != 1 && src->ops.id != DAMON_OPS_PADDR)
+		return -EINVAL;
 
 	/* node_eligible_mem_bp metric requires PADDR ops */
 	if (src->ops.id != DAMON_OPS_PADDR) {
