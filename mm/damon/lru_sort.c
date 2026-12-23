@@ -282,8 +282,9 @@ static int damon_lru_sort_apply_parameters(void)
 	if (err)
 		return err;
 
-	param_ctx->addr_unit = addr_unit;
-	param_ctx->min_region_sz = max(DAMON_MIN_REGION_SZ / addr_unit, 1);
+	damon_set_addr_unit(param_ctx, addr_unit);
+	damon_set_min_region_sz(param_ctx,
+			max(DAMON_MIN_REGION_SZ / addr_unit, 1));
 
 	if (!damon_lru_sort_mon_attrs.sample_interval) {
 		err = -EINVAL;
@@ -330,8 +331,8 @@ static int damon_lru_sort_apply_parameters(void)
 	err = damon_set_region_system_rams_default(param_target,
 					&monitor_region_start,
 					&monitor_region_end,
-					param_ctx->addr_unit,
-					param_ctx->min_region_sz);
+					damon_ctx_addr_unit(param_ctx),
+					damon_ctx_min_region_sz(param_ctx));
 	if (err)
 		goto out;
 	err = damon_commit_ctx(ctx, param_ctx);
