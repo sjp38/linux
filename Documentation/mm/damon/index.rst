@@ -1,12 +1,14 @@
 .. SPDX-License-Identifier: GPL-2.0
 
-================================================================
-DAMON: Data Access MONitoring and Access-aware System Operations
-================================================================
+==============================================================
+DAMON: Data Attributes/Access MONitoring and Operations eNgine
+==============================================================
 
-DAMON is a Linux kernel subsystem for efficient :ref:`data access monitoring
-<damon_design_monitoring>` and :ref:`access-aware system operations
-<damon_design_damos>`.  It is designed for being
+DAMON is a Linux kernel subsystem for automating :ref:`data attributes
+monitoring <damon_design_monitoring>` and :ref:`attributes-driven system
+operations <damon_design_damos>`.  The attributes include the access pattern
+and memory management states for the data.  The operations include reclamation
+and migration of the data'ms memory.  It is designed for being
 
  - *accurate* (for DRAM level memory management),
  - *light-weight* (for production online usages),
