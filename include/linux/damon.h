@@ -955,17 +955,7 @@ struct damon_attrs {
 	struct damon_intervals_goal intervals_goal;
 	unsigned long min_nr_regions;
 	unsigned long max_nr_regions;
-/* private: internal use only */
-	/*
-	 * @aggr_interval to @sample_interval ratio.
-	 * Core-external components call damon_set_attrs() with &damon_attrs
-	 * that this field is unset.  In the case, damon_set_attrs() sets this
-	 * field of resulting &damon_attrs.  Core-internal components such as
-	 * kdamond_tune_intervals() calls damon_set_attrs() with &damon_attrs
-	 * that this field is set.  In the case, damon_set_attrs() just keep
-	 * it.
-	 */
-	unsigned long aggr_samples;
+
 };
 
 /**
@@ -1078,6 +1068,16 @@ struct damon_ctx {
 	 * aggregation
 	 */
 	unsigned long next_aggregation_sis;
+	/*
+	 * aggr interval to sample interval ratio.
+	 * Core-external components call damon_set_attrs() with &damon_attrs
+	 * that this field is unset.  In the case, damon_set_attrs() sets this
+	 * field of resulting &damon_attrs.  Core-internal components such as
+	 * kdamond_tune_intervals() calls damon_set_attrs() with &damon_attrs
+	 * that this field is set.  In the case, damon_set_attrs() just keep
+	 * it.
+	 */
+	unsigned long aggr_samples;
 	/*
 	 * number of sample intervals that should be passed before next ops
 	 * update
