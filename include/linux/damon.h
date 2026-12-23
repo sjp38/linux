@@ -1049,7 +1049,8 @@ struct damon_sample_control {
  * main interface that allows users to set the attributes and get the results
  * of the monitoring.
  *
- * @attrs:		Monitoring attributes for accuracy/overhead control.
+ * All fields are private.  API callers should use dedicated helper functions
+ * to set and read the internal properties.
  *
  * For each monitoring context, one kernel thread for the monitoring, namely
  * kdamond, is created.  The pid of kdamond can be retrieved using
@@ -1065,14 +1066,11 @@ struct damon_sample_control {
  * thread other than the kdamond should be made using safe DAMON APIs,
  * including damon_call() and damos_walk().
  *
- * @addr_unit:	Scale factor for core to ops address conversion.
- * @min_region_sz:	Minimum region size.
- * @pause:	Pause kdamond main loop.
  */
 struct damon_ctx {
-	struct damon_attrs attrs;
-
 /* private: internal use only */
+	/* monitoring attributes for accuracy/overhead control. */
+	struct damon_attrs attrs;
 	/* number of sample intervals that passed since this context started */
 	unsigned long passed_sample_intervals;
 	/*
@@ -1115,12 +1113,13 @@ struct damon_ctx {
 	/* Protects @kdamond field access */
 	struct mutex kdamond_lock;
 
-/* public: */
+	/* Scale factor for core to ops address conversion. */
 	unsigned long addr_unit;
+	/* Minimum region size. */
 	unsigned long min_region_sz;
+	/* Pause kdamond main loop. */
 	bool pause;
 
-/* private: */
 	/* Set of monitoring operations for given use cases. */
 	struct damon_operations ops;
 	/* Head of monitoring targets (&damon_target) list. */
