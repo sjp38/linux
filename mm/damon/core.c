@@ -1233,8 +1233,8 @@ int damon_set_attrs(struct damon_ctx *ctx, struct damon_attrs *attrs)
 		return -EINVAL;
 
 	/* calls from core-external doesn't set this. */
-	if (!attrs->aggr_samples)
-		attrs->aggr_samples = attrs->aggr_interval / sample_interval;
+	if (!ctx->aggr_samples)
+		ctx->aggr_samples = attrs->aggr_interval / sample_interval;
 
 	ctx->next_aggregation_sis = ctx->passed_sample_intervals +
 		attrs->aggr_interval / sample_interval;
@@ -2906,7 +2906,7 @@ static unsigned long damon_get_intervals_score(struct damon_ctx *c)
 	damon_for_each_target(t, c) {
 		damon_for_each_region(r, t) {
 			sz_region = damon_sz_region(r);
-			max_access_events += (u64)sz_region * c->attrs.aggr_samples;
+			max_access_events += (u64)sz_region * c->aggr_samples;
 			access_events += (u64)sz_region * r->nr_accesses;
 		}
 	}
@@ -2958,8 +2958,7 @@ static noinline_for_stack void kdamond_tune_intervals(struct damon_ctx *c)
 			c->attrs.sample_interval * adaptation_bp / 10000);
 	new_attrs.sample_interval = max(goal->min_sample_us,
 			new_attrs.sample_interval);
-	new_attrs.aggr_interval = new_attrs.sample_interval *
-		c->attrs.aggr_samples;
+	new_attrs.aggr_interval = new_attrs.sample_interval * c->aggr_samples;
 	trace_damon_monitor_intervals_tune(new_attrs.sample_interval);
 	if (new_attrs.sample_interval == c->attrs.sample_interval &&
 			new_attrs.aggr_interval == c->attrs.aggr_interval)
@@ -4883,7 +4882,7 @@ static int kdamond_fn(void *data)
 				ctx->next_aggregation_sis =
 					next_aggregation_sis;
 				ctx->next_intervals_tune_sis +=
-					ctx->attrs.aggr_samples *
+					ctx->aggr_samples *
 					ctx->attrs.intervals_goal.aggrs;
 				kdamond_tune_intervals(ctx);
 				sample_interval = ctx->attrs.sample_interval ?
