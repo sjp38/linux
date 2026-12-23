@@ -2711,6 +2711,11 @@ int damon_submit_report(struct damon_report *report)
 	struct damon_report *dst_report;
 	int lock_old_val;
 	unsigned int tail;
+	bool preemptible_context;
+
+	preemptible_context = preemptible();
+	if (preemptible_context)
+		preempt_disable();
 
 	queue = &damon_report_queue;
 	report->jiffies = jiffies;
@@ -2727,6 +2732,9 @@ int damon_submit_report(struct damon_report *report)
 	raw_write_seqcount_end(&dst_report->seq);
 	/* cmpxchg is known to be faster than xchg */
 	atomic_cmpxchg(&queue->lock, 1, 0);
+
+	if (preemptible_context)
+		preempt_enable();
 	return 0;
 }
 
