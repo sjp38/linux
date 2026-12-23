@@ -1263,6 +1263,49 @@ struct damon_attrs *damon_ctx_attrs(struct damon_ctx *ctx)
 }
 
 /**
+ * damon_set_addr_unit() - Set addr_unit parameter of a given DAMON context.
+ * @ctx:	The context to set the parameter for.
+ * @addr_unit:	The addr_unit parameter value.
+ */
+void damon_set_addr_unit(struct damon_ctx *ctx, unsigned long addr_unit)
+{
+	ctx->addr_unit = addr_unit;
+	/* addr_unit is respected by only DAMON_OPS_PADDR */
+	if (ctx->ops.id == DAMON_OPS_PADDR)
+		ctx->min_region_sz = max(
+				DAMON_MIN_REGION_SZ / ctx->addr_unit, 1);
+}
+
+/**
+ * damon_ctx_addr_unit() - Return addr_unit value of a given DAMON context.
+ * @ctx:	The context to get the value from.
+ */
+unsigned long damon_ctx_addr_unit(struct damon_ctx *ctx)
+{
+	return ctx->addr_unit;
+}
+
+/**
+ * damon_set_min_region_sz() - Set min_region_sz parameter of a DAMON context.
+ * @ctx:		The context to set the parameter for.
+ * @min_region_sz:	The parameter value.
+ */
+void damon_set_min_region_sz(struct damon_ctx *ctx,
+		unsigned long min_region_sz)
+{
+	ctx->min_region_sz = min_region_sz;
+}
+
+/**
+ * damon_ctx_min_region_sz() - Return min_region_sz value of a DAMON context.
+ * @ctx:	The context to get the value from.
+ */
+unsigned long damon_ctx_min_region_sz(struct damon_ctx *ctx)
+{
+	return ctx->min_region_sz;
+}
+
+/**
  * damon_set_pause() - Set pause parameter of a given DAMON context.
  * @ctx:	The context to set the pause parameter for.
  * @pause:	The pause parameter value.
