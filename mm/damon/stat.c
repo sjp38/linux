@@ -103,7 +103,8 @@ static struct damon_ctx *damon_stat_build_ctx(void)
 		goto free_out;
 	damon_add_target(ctx, target);
 	if (damon_set_region_system_rams_default(target, &start, &end,
-				ctx->addr_unit, ctx->min_region_sz))
+				damon_ctx_addr_unit(ctx),
+				damon_ctx_min_region_sz(ctx)))
 		goto free_out;
 	return ctx;
 free_out:
