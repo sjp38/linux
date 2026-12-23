@@ -2565,7 +2565,7 @@ static int damon_sysfs_apply_inputs(struct damon_ctx *ctx,
 	if (ops_id == DAMON_OPS_PADDR)
 		ctx->min_region_sz = max(
 				DAMON_MIN_REGION_SZ / ctx->addr_unit, 1);
-	ctx->pause = sys_ctx->pause;
+	damon_set_pause(ctx, sys_ctx->pause);
 	err = damon_sysfs_set_attrs(ctx, sys_ctx->attrs);
 	if (err)
 		return err;
