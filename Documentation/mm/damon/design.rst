@@ -468,6 +468,10 @@ Below report types are supported.
   address range of the memory to report for.  This type of report is not
   automatically generated and submitted to DAMON.  The user should manually
   generate and submit each report using the interface.
+- ``access``: Detection of an access to the memory.  When a producer of this
+  type report is enabled, DAMON starts perf event based CPU cycle sampling.
+  The sampling callback submits a report of the type if the sampled instruction
+  is a load or a store instructions.
 
 The data attribute probe supports the reports.  The probes can be configured to
 hit for a given memory region if a specific type of valid reports that are
