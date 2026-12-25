@@ -1191,6 +1191,10 @@ damon_sysfs_report_type_names[] = {
 		.type = DAMON_REPORT_TYPE_USER_REPORT,
 		.name = "user_report",
 	},
+	{
+		.type = DAMON_REPORT_TYPE_ACCESS,
+		.name = "access",
+	},
 };
 
 static ssize_t filter_report_type_show(struct kobject *kobj,
