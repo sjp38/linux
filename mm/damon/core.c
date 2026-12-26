@@ -3092,6 +3092,21 @@ int damon_report_enable_cpu_cycle_sampling(void)
 
 void damon_report_disable_cpu_cycle_sampling(void)
 {
+	struct perf_event *event;
+	unsigned int i;
+
+	mutex_lock(&damon_report_cpu_cycle_lock);
+	if (!damon_report_nr_cpu_cycle_perf_events)
+		return;
+	for (i = 0; i < damon_report_nr_cpu_cycle_perf_events; i++) {
+		event = damon_report_cpu_cycle_perf_events[i];
+		perf_event_disable(event);
+		perf_event_release_kernel(event);
+	}
+	kfree(damon_report_cpu_cycle_perf_events);
+	damon_report_cpu_cycle_perf_events = NULL;
+	damon_report_nr_cpu_cycle_perf_events = 0;
+	mutex_unlock(&damon_report_cpu_cycle_lock);
 }
 
 /*
