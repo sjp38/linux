@@ -3028,8 +3028,65 @@ bool damon_report_exist(enum damon_report_type report_type,
 	return found;
 }
 
+static DEFINE_MUTEX(damon_report_cpu_cycle_lock);
+static struct perf_event **damon_report_cpu_cycle_perf_events;
+static unsigned int damon_report_nr_cpu_cycle_perf_events;
+
+static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
+		struct perf_sample_data *data, struct pt_regs *regs)
+{
+}
+
 int damon_report_enable_cpu_cycle_sampling(void)
 {
+	struct perf_event_attr attr = {};
+	struct perf_event *event;
+	unsigned int cpu, i;
+
+	mutex_lock(&damon_report_cpu_cycle_lock);
+	if (damon_report_nr_cpu_cycle_perf_events) {
+		mutex_unlock(&damon_report_cpu_cycle_lock);
+		return -EBUSY;
+	}
+
+	attr.type = PERF_TYPE_HARDWARE;
+	attr.config = PERF_COUNT_HW_CPU_CYCLES;
+	attr.size = sizeof(attr);
+	attr.sample_freq = 100;
+	attr.freq = 1;
+	attr.sample_type = PERF_SAMPLE_IP;
+	attr.pinned = 0;
+	attr.disabled = 1;
+
+	damon_report_cpu_cycle_perf_events = kzalloc_objs(
+			*damon_report_cpu_cycle_perf_events,
+			num_online_cpus());
+	if (!damon_report_cpu_cycle_perf_events) {
+		mutex_unlock(&damon_report_cpu_cycle_lock);
+		return -ENOMEM;
+	}
+
+	for_each_online_cpu(cpu) {
+		event = perf_event_create_kernel_counter(&attr, cpu, NULL,
+				damon_report_cpu_cycle_sample_cb, NULL);
+		if (IS_ERR(event)) {
+			for (i = 0; i < damon_report_nr_cpu_cycle_perf_events;
+					i++)
+				perf_event_release_kernel(
+						damon_report_cpu_cycle_perf_events[i]);
+			kfree(damon_report_cpu_cycle_perf_events);
+			damon_report_cpu_cycle_perf_events = NULL;
+			damon_report_nr_cpu_cycle_perf_events = 0;
+			mutex_unlock(&damon_report_cpu_cycle_lock);
+			return PTR_ERR(event);
+		}
+		damon_report_cpu_cycle_perf_events[
+			damon_report_nr_cpu_cycle_perf_events++] = event;
+	}
+
+	for (i = 0; i < damon_report_nr_cpu_cycle_perf_events; i++)
+		perf_event_enable(damon_report_cpu_cycle_perf_events[i]);
+	mutex_unlock(&damon_report_cpu_cycle_lock);
 	return 0;
 }
 
