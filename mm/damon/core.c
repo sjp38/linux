@@ -40,6 +40,22 @@ static struct damon_access_report damon_access_reports[
 	DAMON_ACCESS_REPORTS_CAP];
 static int damon_access_reports_len;
 
+/* Get a random number in [@l, @r) using @ctx's lockless PRNG. */
+unsigned long damon_rand(struct damon_ctx *ctx,
+		unsigned long l, unsigned long r)
+{
+	unsigned long span = r - l;
+	u64 rnd;
+
+	if (span <= U32_MAX) {
+		rnd = prandom_u32_state(&ctx->rnd_state);
+		return l + (unsigned long)((rnd * span) >> 32);
+	}
+	rnd = ((u64)prandom_u32_state(&ctx->rnd_state) << 32) |
+	      prandom_u32_state(&ctx->rnd_state);
+	return l + mul_u64_u64_shr(rnd, span, 64);
+}
+
 /* Should be called under damon_ops_lock with id smaller than NR_DAMON_OPS */
 static bool __damon_is_registered_ops(enum damon_ops_id id)
 {

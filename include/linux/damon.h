@@ -1141,22 +1141,8 @@ struct damon_ctx {
 	 */
 	unsigned long region_split_rotation;
 };
-
-/* Get a random number in [@l, @r) using @ctx's lockless PRNG. */
-static inline unsigned long damon_rand(struct damon_ctx *ctx,
-				       unsigned long l, unsigned long r)
-{
-	unsigned long span = r - l;
-	u64 rnd;
-
-	if (span <= U32_MAX) {
-		rnd = prandom_u32_state(&ctx->rnd_state);
-		return l + (unsigned long)((rnd * span) >> 32);
-	}
-	rnd = ((u64)prandom_u32_state(&ctx->rnd_state) << 32) |
-	      prandom_u32_state(&ctx->rnd_state);
-	return l + mul_u64_u64_shr(rnd, span, 64);
-}
+unsigned long damon_rand(struct damon_ctx *ctx,
+		unsigned long l, unsigned long r);
 
 static inline struct damon_region *damon_next_region(struct damon_region *r)
 {
