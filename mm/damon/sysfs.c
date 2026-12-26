@@ -2568,7 +2568,7 @@ static int damon_sysfs_apply_inputs(struct damon_ctx *ctx,
 	err = damon_sysfs_set_probes(ctx, sys_ctx->attrs->probes);
 	if (err)
 		return err;
-	err = damon_sysfs_set_sample_control(&ctx->sample_control,
+	err = damon_sysfs_set_sample_control(damon_ctx_sample_control(ctx),
 			sys_ctx->attrs->sample);
 	if (err)
 		return err;
