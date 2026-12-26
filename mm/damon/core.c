@@ -860,6 +860,17 @@ void damon_destroy_scheme(struct damos *s)
 	damon_free_scheme(s);
 }
 
+/**
+ * damon_schemes() - Returns list head of a DAMON context's schemes.
+ * @c:	DAMON context to get the list from.
+ *
+ * Return: a list_head of schemes in the given @ctx.
+ */
+struct list_head *damon_schemes(struct damon_ctx *c)
+{
+	return &c->schemes;
+}
+
 /*
  * Construct a damon_target struct
  *
