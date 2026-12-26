@@ -279,6 +279,17 @@ static struct damon_probe *damon_nth_probe(int n, struct damon_ctx *ctx)
 	return NULL;
 }
 
+/**
+ * damon_probes() - Returns list head of a DAMON context's probes.
+ * @ctx:	DAMON context to get the list from.
+ *
+ * Return: a list_head of probes in the given @ctx.
+ */
+struct list_head *damon_probes(struct damon_ctx *ctx)
+{
+	return &ctx->probes;
+}
+
 bool damon_has_probe_weights(struct damon_ctx *c)
 {
 	struct damon_probe *p;
