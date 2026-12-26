@@ -1308,6 +1308,7 @@ void damon_add_sample_filter(struct damon_sample_control *ctrl,
 void damon_free_sample_filter(struct damon_sample_filter *filter);
 void damon_destroy_sample_filter(struct damon_sample_filter *filter,
 		struct damon_sample_control *ctrl);
+struct damon_sample_control *damon_ctx_sample_control(struct damon_ctx *ctx);
 
 struct damon_ctx *damon_new_ctx(void);
 void damon_destroy_ctx(struct damon_ctx *ctx);

@@ -993,6 +993,11 @@ static struct damon_sample_filter *damon_last_sample_filter_or_null(
 			struct damon_sample_filter, list);
 }
 
+struct damon_sample_control *damon_ctx_sample_control(struct damon_ctx *ctx)
+{
+	return &ctx->sample_control;
+}
+
 struct damon_ctx *damon_new_ctx(void)
 {
 	struct damon_ctx *ctx;
