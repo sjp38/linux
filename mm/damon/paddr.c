@@ -46,7 +46,8 @@ static void __damon_pa_prepare_access_check(struct damon_region *r,
 {
 	r->sampling_addr = damon_rand(ctx, r->ar.start, r->ar.end);
 
-	damon_pa_mkold(damon_phys_addr(r->sampling_addr, ctx->addr_unit));
+	damon_pa_mkold(damon_phys_addr(r->sampling_addr,
+				damon_ctx_addr_unit(ctx)));
 }
 
 /* Use page table accessed bits */
@@ -156,7 +157,7 @@ static unsigned int damon_pa_check_accesses(struct damon_ctx *ctx)
 
 	damon_for_each_target(t, ctx) {
 		damon_for_each_region(r, t) {
-			__damon_pa_check_access(r, ctx->addr_unit);
+			__damon_pa_check_access(r, damon_ctx_addr_unit(ctx));
 			max_nr_accesses = max(r->nr_accesses, max_nr_accesses);
 		}
 	}
@@ -173,7 +174,7 @@ static void damon_pa_prep_probes_region(struct damon_region *r,
 		switch (p->action) {
 		case DAMON_PREP_SET_PGIDLE:
 			damon_pa_mkold(damon_phys_addr(r->sampling_addr,
-						ctx->addr_unit));
+						damon_ctx_addr_unit(ctx)));
 			break;
 		default:
 			break;
@@ -218,7 +219,8 @@ static bool damon_pa_filter_match(struct damon_filter *filter,
 			matched = damon_folio_young(folio) == false;
 		break;
 	case DAMON_FILTER_TYPE_REPORT_MADE:
-		addr_range.start = damon_pa_core_addr(pa, ctx->addr_unit);
+		addr_range.start = damon_pa_core_addr(pa,
+				damon_ctx_addr_unit(ctx));
 		addr_range.end = addr_range.start + 1;
 		matched = damon_report_exist(filter->report_type, &addr_range,
 				jiffies -
@@ -265,7 +267,7 @@ static unsigned int damon_pa_apply_probes(struct damon_ctx *ctx,
 				r->sampling_addr = damon_rand(ctx, r->ar.start,
 						r->ar.end);
 			pa = damon_phys_addr(r->sampling_addr,
-					ctx->addr_unit);
+					damon_ctx_addr_unit(ctx));
 			folio = damon_get_folio(PHYS_PFN(pa));
 			damon_for_each_probe(p, ctx) {
 				if (damon_pa_filter_pass(folio, p, pa, ctx))
@@ -614,7 +616,7 @@ static unsigned long damon_pa_apply_scheme(struct damon_ctx *ctx,
 		struct damon_target *t, struct damon_region *r,
 		struct damos *scheme, unsigned long *sz_filter_passed)
 {
-	unsigned long aunit = ctx->addr_unit;
+	unsigned long aunit = damon_ctx_addr_unit(ctx);
 
 	switch (scheme->action) {
 	case DAMOS_PAGEOUT:
