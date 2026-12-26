@@ -118,9 +118,9 @@ static void damon_pa_prepare_access_checks_faults(struct damon_ctx *ctx)
 
 static void damon_pa_prepare_access_checks(struct damon_ctx *ctx)
 {
-	if (ctx->sample_control.primitives_enabled.page_table)
+	if (damon_ctx_sample_control(ctx)->primitives_enabled.page_table)
 		damon_pa_prepare_access_checks_abit(ctx);
-	if (ctx->sample_control.primitives_enabled.page_fault)
+	if (damon_ctx_sample_control(ctx)->primitives_enabled.page_fault)
 		damon_pa_prepare_access_checks_faults(ctx);
 }
 
