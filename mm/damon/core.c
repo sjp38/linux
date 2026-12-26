@@ -40,6 +40,116 @@ static struct damon_access_report damon_access_reports[
 	DAMON_ACCESS_REPORTS_CAP];
 static int damon_access_reports_len;
 
+/**
+ * struct damon_ctx - Represents a context for each monitoring.  This is the
+ * main interface that allows users to set the attributes and get the results
+ * of the monitoring.
+ *
+ * All fields are private.  API callers should use dedicated helper functions
+ * to set and read the internal properties.
+ *
+ * For each monitoring context, one kernel thread for the monitoring, namely
+ * kdamond, is created.  The pid of kdamond can be retrieved using
+ * damon_kdamond_pid().
+ *
+ * Once started, kdamond runs until explicitly required to be terminated or
+ * every monitoring target is invalid.  The validity of the targets is checked
+ * via the &damon_operations.target_valid of @ops.  The termination can also be
+ * explicitly requested by calling damon_stop().  To know if a kdamond is
+ * running, damon_is_running() can be used.
+ *
+ * While the kdamond is running, all accesses to &struct damon_ctx from a
+ * thread other than the kdamond should be made using safe DAMON APIs,
+ * including damon_call() and damos_walk().
+ *
+ */
+struct damon_ctx {
+/* private: internal use only */
+	/* monitoring attributes for accuracy/overhead control. */
+	struct damon_attrs attrs;
+	/* number of sample intervals that passed since this context started */
+	unsigned long passed_sample_intervals;
+	/*
+	 * number of sample intervals that should be passed before next
+	 * aggregation
+	 */
+	unsigned long next_aggregation_sis;
+	/*
+	 * aggr interval to sample interval ratio.
+	 * Core-external components call damon_set_attrs() with &damon_attrs
+	 * that this field is unset.  In the case, damon_set_attrs() sets this
+	 * field of resulting &damon_attrs.  Core-internal components such as
+	 * kdamond_tune_intervals() calls damon_set_attrs() with &damon_attrs
+	 * that this field is set.  In the case, damon_set_attrs() just keep
+	 * it.
+	 */
+	unsigned long aggr_samples;
+	/*
+	 * number of sample intervals that should be passed before next ops
+	 * update
+	 */
+	unsigned long next_ops_update_sis;
+	/*
+	 * number of sample intervals that should be passed before next
+	 * intervals tuning
+	 */
+	unsigned long next_intervals_tune_sis;
+	/* for waiting until the execution of the kdamond_fn is started */
+	struct completion kdamond_started;
+	/* for scheme quotas prioritization */
+	unsigned long *regions_score_histogram;
+
+	/* lists of &struct damon_call_control */
+	struct list_head call_controls;
+	bool call_controls_obsolete;
+	struct mutex call_controls_lock;
+
+	struct damos_walk_control *walk_control;
+	bool walk_control_obsolete;
+	struct mutex walk_control_lock;
+
+	/*
+	 * indicate if this may be corrupted.  Currentonly this is set only for
+	 * damon_commit_ctx() failure.
+	 */
+	bool maybe_corrupted;
+
+	/* Working thread of the given DAMON context */
+	struct task_struct *kdamond;
+	/* Protects @kdamond field access */
+	struct mutex kdamond_lock;
+
+	/* Scale factor for core to ops address conversion. */
+	unsigned long addr_unit;
+	/* Minimum region size. */
+	unsigned long min_region_sz;
+	/* Pause kdamond main loop. */
+	bool pause;
+
+	/* Set of monitoring operations for given use cases. */
+	struct damon_operations ops;
+	/* Head of monitoring targets (&damon_target) list. */
+	struct list_head adaptive_targets;
+	/* Head of probes (&damon_probe) list. */
+	struct list_head probes;
+	struct damon_sample_control sample_control;
+	/* Head of schemes (&damos) list. */
+	struct list_head schemes;
+
+	/* @rnd_state:	Per-ctx PRNG state for damon_rand(). */
+	struct rnd_state rnd_state;
+	/*
+	 * number of regions after last merge.  Read kdamond_split_regions()
+	 * for more details.
+	 */
+	unsigned long last_nr_regions;
+	/*
+	 * number of damon_split_some_regions() invocations for this context.
+	 * Read damon_split_some_regions() for more details.
+	 */
+	unsigned long region_split_rotation;
+};
+
 /* Get a random number in [@l, @r) using @ctx's lockless PRNG. */
 unsigned long damon_rand(struct damon_ctx *ctx,
 		unsigned long l, unsigned long r)
