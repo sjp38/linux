@@ -9,6 +9,7 @@
 #include <linux/delay.h>
 #include <linux/freezer.h>
 #include <linux/kthread.h>
+#include <linux/perf_event.h>
 #include <linux/memcontrol.h>
 #include <linux/mm.h>
 #include <linux/pid.h>
@@ -3028,6 +3029,7 @@ bool damon_report_exist(enum damon_report_type report_type,
 	return found;
 }
 
+#ifdef CONFIG_PERF_EVENTS
 static DEFINE_MUTEX(damon_report_cpu_cycle_lock);
 static struct perf_event **damon_report_cpu_cycle_perf_events;
 static unsigned int damon_report_nr_cpu_cycle_perf_events;
@@ -3108,6 +3110,7 @@ void damon_report_disable_cpu_cycle_sampling(void)
 	damon_report_nr_cpu_cycle_perf_events = 0;
 	mutex_unlock(&damon_report_cpu_cycle_lock);
 }
+#endif	/* CONFIG_PERF_EVENTS */
 
 /*
  * Reset the aggregated monitoring results ('nr_accesses' of each region).
