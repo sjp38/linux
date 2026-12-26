@@ -1299,6 +1299,7 @@ void damon_add_target(struct damon_ctx *ctx, struct damon_target *t);
 int damon_set_target_pid(struct damon_target *t, int pid);
 void damon_free_target(struct damon_target *t);
 void damon_destroy_target(struct damon_target *t, struct damon_ctx *ctx);
+struct list_head *damon_targets(struct damon_ctx *ctx);
 unsigned int damon_nr_regions(struct damon_target *t);
 
 struct damon_sample_filter *damon_new_sample_filter(

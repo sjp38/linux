@@ -931,6 +931,17 @@ void damon_destroy_target(struct damon_target *t, struct damon_ctx *ctx)
 	damon_free_target(t);
 }
 
+/**
+ * damon_targets() - Returns list head of a DAMON context's targets.
+ * @ctx:	DAMON context to get the list from.
+ *
+ * Return: a list_head of targets in the given @ctx.
+ */
+struct list_head *damon_targets(struct damon_ctx *ctx)
+{
+	return &ctx->adaptive_targets;
+}
+
 unsigned int damon_nr_regions(struct damon_target *t)
 {
 	return t->nr_regions;
