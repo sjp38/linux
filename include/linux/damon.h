@@ -1196,10 +1196,10 @@ static inline unsigned long damon_sz_region(struct damon_region *r)
 	list_for_each_entry_safe(f, next, &(p)->filters, list)
 
 #define damon_for_each_probe(p, ctx) \
-	list_for_each_entry(p, &(ctx)->probes, list)
+	list_for_each_entry(p, damon_probes(ctx), list)
 
 #define damon_for_each_probe_safe(p, next, ctx) \
-	list_for_each_entry_safe(p, next, &(ctx)->probes, list)
+	list_for_each_entry_safe(p, next, damon_probes(ctx), list)
 
 #define damon_for_each_region(r, t) \
 	list_for_each_entry(r, &(t)->regions_list, list)
