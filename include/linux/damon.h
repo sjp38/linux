@@ -1211,10 +1211,10 @@ static inline unsigned long damon_sz_region(struct damon_region *r)
 	list_for_each_entry_safe(r, next, &(t)->regions_list, list)
 
 #define damon_for_each_target(t, ctx) \
-	list_for_each_entry(t, &(ctx)->adaptive_targets, list)
+	list_for_each_entry(t, damon_targets(ctx), list)
 
 #define damon_for_each_target_safe(t, next, ctx)	\
-	list_for_each_entry_safe(t, next, &(ctx)->adaptive_targets, list)
+	list_for_each_entry_safe(t, next, damon_targets(ctx), list)
 
 #define damon_for_each_sample_filter(f, control) \
 	list_for_each_entry(f, &(control)->sample_filters, list)
