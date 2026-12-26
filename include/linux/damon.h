@@ -1288,6 +1288,7 @@ void damon_free_target(struct damon_target *t);
 void damon_destroy_target(struct damon_target *t, struct damon_ctx *ctx);
 struct list_head *damon_targets(struct damon_ctx *ctx);
 unsigned int damon_nr_regions(struct damon_target *t);
+bool damon_target_has_pid(const struct damon_ctx *ctx);
 
 struct damon_sample_filter *damon_new_sample_filter(
 		enum damon_sample_filter_type filter_type, bool matching,
@@ -1315,11 +1316,6 @@ int damon_commit_ctx(struct damon_ctx *old_ctx, struct damon_ctx *new_ctx);
 bool damon_is_registered_ops(enum damon_ops_id id);
 int damon_register_ops(struct damon_operations *ops);
 int damon_select_ops(struct damon_ctx *ctx, enum damon_ops_id id);
-
-static inline bool damon_target_has_pid(const struct damon_ctx *ctx)
-{
-	return ctx->ops.id == DAMON_OPS_VADDR || ctx->ops.id == DAMON_OPS_FVADDR;
-}
 
 /* Returns number of samples per aggregation interval */
 static inline unsigned int damon_nr_samples_per_aggr(

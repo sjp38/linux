@@ -974,6 +974,11 @@ unsigned int damon_nr_regions(struct damon_target *t)
 	return t->nr_regions;
 }
 
+bool damon_target_has_pid(const struct damon_ctx *ctx)
+{
+	return ctx->ops.id == DAMON_OPS_VADDR || ctx->ops.id == DAMON_OPS_FVADDR;
+}
+
 struct damon_sample_filter *damon_new_sample_filter(
 		enum damon_sample_filter_type filter_type, bool matching,
 		bool allow)
