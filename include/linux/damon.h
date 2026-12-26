@@ -1242,6 +1242,9 @@ bool damon_report_exist(enum damon_report_type report_type,
 		struct damon_addr_range *addr_range,
 		unsigned long jiffies_old);
 
+int damon_report_enable_cpu_cycle_sampling(void);
+void damon_report_disable_cpu_cycle_sampling(void);
+
 void damon_report_access(struct damon_access_report *report);
 #ifdef CONFIG_MMU
 void damon_report_page_fault(struct vm_fault *vmf, bool huge_pmd);

@@ -3028,6 +3028,15 @@ bool damon_report_exist(enum damon_report_type report_type,
 	return found;
 }
 
+int damon_report_enable_cpu_cycle_sampling(void)
+{
+	return 0;
+}
+
+void damon_report_disable_cpu_cycle_sampling(void)
+{
+}
+
 /*
  * Reset the aggregated monitoring results ('nr_accesses' of each region).
  */
