@@ -1223,10 +1223,10 @@ static inline unsigned long damon_sz_region(struct damon_region *r)
 	list_for_each_entry_safe(f, next, &(control)->sample_filters, list)
 
 #define damon_for_each_scheme(s, ctx) \
-	list_for_each_entry(s, &(ctx)->schemes, list)
+	list_for_each_entry(s, damon_schemes(ctx), list)
 
 #define damon_for_each_scheme_safe(s, next, ctx) \
-	list_for_each_entry_safe(s, next, &(ctx)->schemes, list)
+	list_for_each_entry_safe(s, next, damon_schemes(ctx), list)
 
 #define damos_for_each_quota_goal(goal, quota) \
 	list_for_each_entry(goal, &(quota)->goals, list)
