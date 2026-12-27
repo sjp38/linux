@@ -3184,7 +3184,7 @@ static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 {
 }
 
-static __maybe_unused int damon_report_enable_cpu_cycle_sampling(void)
+static int damon_report_enable_cpu_cycle_sampling(void)
 {
 	struct perf_event_attr attr = {};
 	struct perf_event *event;
@@ -3237,7 +3237,7 @@ static __maybe_unused int damon_report_enable_cpu_cycle_sampling(void)
 	return 0;
 }
 
-static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
+static void damon_report_disable_cpu_cycle_sampling(void)
 {
 	struct perf_event *event;
 	unsigned int i;
@@ -3258,12 +3258,12 @@ static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
 	mutex_unlock(&damon_report_cpu_cycle_lock);
 }
 #else	/* CONFIG_PERF_EVENTS */
-static __maybe_unused int damon_report_enable_cpu_cycle_sampling(void)
+static int damon_report_enable_cpu_cycle_sampling(void)
 {
 	return -EINVAL;
 }
 
-static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
+static void damon_report_disable_cpu_cycle_sampling(void)
 {
 }
 #endif	/* CONFIG_PERF_EVENTS */
