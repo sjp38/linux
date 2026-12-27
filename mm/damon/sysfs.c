@@ -3255,6 +3255,15 @@ static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
 	damon_report_nr_cpu_cycle_perf_events = 0;
 	mutex_unlock(&damon_report_cpu_cycle_lock);
 }
+#else	/* CONFIG_PERF_EVENTS */
+static __maybe_unused int damon_report_enable_cpu_cycle_sampling(void)
+{
+	return -EINVAL;
+}
+
+static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
+{
+}
 #endif	/* CONFIG_PERF_EVENTS */
 
 static ssize_t producer_state_store(struct kobject *kobj,
