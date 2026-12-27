@@ -3275,8 +3275,15 @@ static ssize_t producer_state_store(struct kobject *kobj,
 	int err;
 
 	if (sysfs_streq(buf, "on")) {
+		if (producer->report_type == DAMON_REPORT_TYPE_ACCESS) {
+			err = damon_report_enable_cpu_cycle_sampling();
+			if (err)
+				return err;
+		}
 		producer->enabled = true;
 	} else if (sysfs_streq(buf, "off")) {
+		if (producer->report_type == DAMON_REPORT_TYPE_ACCESS)
+			damon_report_disable_cpu_cycle_sampling();
 		producer->enabled = false;
 	} else if (sysfs_streq(buf, "submit")) {
 		if (!producer->enabled)
