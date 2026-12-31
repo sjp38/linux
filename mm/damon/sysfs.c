@@ -3,8 +3,10 @@
  * DAMON sysfs Interface
  */
 
+#ifdef CONFIG_X86_64
 #include <asm/page.h>
 #include <asm/insn-eval.h>
+#endif
 #include <linux/perf_event.h>
 #include <linux/sched.h>
 #include <linux/slab.h>
