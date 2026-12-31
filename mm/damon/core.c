@@ -2980,6 +2980,52 @@ int damon_submit_report(struct damon_report *report)
 	return 0;
 }
 
+static unsigned long damon_phys_core_addr(
+		phys_addr_t pa, unsigned long addr_unit)
+{
+	/*
+	 * Use div_u64() for avoiding linking errors related with __udivdi3,
+	 * __aeabi_uldivmod, or similar problems.  This should also improve the
+	 * performance optimization (read div_u64() comment for the detail).
+	 */
+	if (sizeof(pa) == 8 && sizeof(addr_unit) == 4)
+		return div_u64(pa, addr_unit);
+	return pa / addr_unit;
+}
+
+static int damon_report_va_pa(struct damon_report *report,
+		struct damon_ctx *ctx)
+{
+	struct task_struct *task;
+	struct mm_struct *mm;
+	struct page *page;
+	int locked;
+	long nr;
+	phys_addr_t pa;
+
+	task = find_get_task_by_vpid(report->pid);
+	if (!task)
+		return -ESRCH;
+	mm = get_task_mm(task);
+	put_task_struct(task);
+	if (!mm)
+		return -EBUSY;
+	mmap_read_lock(mm);
+	locked = 1;
+	nr = get_user_pages_remote(mm, (unsigned long)report->addr_range.start,
+			1, FOLL_NOFAULT | FOLL_GET, &page, &locked);
+	if (locked)
+		mmap_read_unlock(mm);
+	mmput(mm);
+	if (!nr)
+		return -EBUSY;
+	pa = page_to_phys(page);
+	report->addr_range.start = damon_phys_core_addr(pa, ctx->addr_unit);
+	report->addr_range.end = damon_phys_core_addr(pa + PAGE_SIZE,
+			ctx->addr_unit);
+	return 0;
+}
+
 /**
  * damon_report_exist() - Find if a report of a given condition exists.
  *
@@ -3021,6 +3067,11 @@ bool damon_report_exist(enum damon_report_type report_type,
 			break;
 		if (report.type != report_type)
 			continue;
+		if (report.type == DAMON_REPORT_TYPE_ACCESS &&
+				ctx->ops.id == DAMON_OPS_PADDR) {
+			if (!damon_report_va_pa(&report, ctx))
+				continue;
+		}
 		if (addr_range->end <= report.addr_range.start ||
 				report.addr_range.end <= addr_range->start)
 			continue;
