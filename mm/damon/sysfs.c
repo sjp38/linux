@@ -3,6 +3,8 @@
  * DAMON sysfs Interface
  */
 
+#include <asm/page.h>
+#include <asm/insn-eval.h>
 #include <linux/perf_event.h>
 #include <linux/sched.h>
 #include <linux/slab.h>
@@ -3179,10 +3181,60 @@ static DEFINE_MUTEX(damon_report_cpu_cycle_lock);
 static struct perf_event **damon_report_cpu_cycle_perf_events;
 static unsigned int damon_report_nr_cpu_cycle_perf_events;
 
+#ifdef CONFIG_X86_64
+static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
+		struct perf_sample_data *data, struct pt_regs *regs)
+{
+	u8 buf[MAX_INSN_SIZE];
+	long not_copied, insn_len;
+	struct insn insn;
+	int bytes;
+	enum insn_mmio_type type;
+	struct damon_report report;
+	unsigned long addr;
+
+	if (!user_mode(regs))
+		return;
+	not_copied = copy_from_user_nofault(buf, (void __user *)regs->ip,
+			MAX_INSN_SIZE);
+	insn_len = MAX_INSN_SIZE - not_copied;
+	if (!insn_len)
+		return;
+	if (insn_decode(&insn, buf, insn_len, any_64bit_mode(regs) ?
+				INSN_MODE_64 : INSN_MODE_32))
+		return;
+	if (insn_len < insn.length)
+		return;
+	type = insn_decode_mmio(&insn, &bytes);
+	switch (type) {
+	case INSN_MMIO_READ:
+	case INSN_MMIO_READ_ZERO_EXTEND:
+	case INSN_MMIO_READ_SIGN_EXTEND:
+	case INSN_MMIO_WRITE:
+	case INSN_MMIO_WRITE_IMM:
+		break;
+	default:
+		return;
+	}
+	/* avoid wrong or complicated address decoding */
+	if (!insn.modrm.nbytes || X86_MODRM_MOD(insn.modrm.value) == 3 ||
+			insn_is_rex2(&insn))
+		return;
+	addr = (unsigned long) insn_get_addr_ref(&insn, regs);
+	if (addr == -1UL)
+		return;
+	report.type = DAMON_REPORT_TYPE_ACCESS;
+	report.addr_range.start = PAGE_ALIGN_DOWN(addr);
+	report.addr_range.end = PAGE_ALIGN(addr + 1);
+	report.pid = current->pid;
+	damon_submit_report(&report);
+}
+#else	/* CONFIG_X86_64 */
 static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 		struct perf_sample_data *data, struct pt_regs *regs)
 {
 }
+#endif
 
 static int damon_report_enable_cpu_cycle_sampling(void)
 {
