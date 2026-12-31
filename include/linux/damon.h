@@ -836,6 +836,7 @@ enum damon_report_type {
 struct damon_report {
 	enum damon_report_type type;
 	struct damon_addr_range addr_range;
+	pid_t pid;
 };
 
 /**
