@@ -2986,11 +2986,13 @@ int damon_submit_report(struct damon_report *report)
  * @report_type:	Type of the report.
  * @addr_range:		Address range of the report.
  * @jiffies_old:	Oldest jiffies to find the report for.
+ * @ctx:		DAMON context.
  *
  * Returns true if the report is found, false otherwise.
  */
 bool damon_report_exist(enum damon_report_type report_type,
-		struct damon_addr_range *addr_range, unsigned long jiffies_old)
+		struct damon_addr_range *addr_range, unsigned long jiffies_old,
+		struct damon_ctx *ctx)
 {
 	struct damon_report_queue *queue;
 	unsigned int idx, nr_read, seq;

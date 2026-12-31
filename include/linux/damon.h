@@ -1241,7 +1241,7 @@ int damos_walk(struct damon_ctx *ctx, struct damos_walk_control *control);
 int damon_submit_report(struct damon_report *report);
 bool damon_report_exist(enum damon_report_type report_type,
 		struct damon_addr_range *addr_range,
-		unsigned long jiffies_old);
+		unsigned long jiffies_old, struct damon_ctx *ctx);
 
 void damon_report_access(struct damon_access_report *report);
 #ifdef CONFIG_MMU
