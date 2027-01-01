@@ -3243,8 +3243,10 @@ static __maybe_unused void damon_report_disable_cpu_cycle_sampling(void)
 	unsigned int i;
 
 	mutex_lock(&damon_report_cpu_cycle_lock);
-	if (!damon_report_nr_cpu_cycle_perf_events)
+	if (!damon_report_nr_cpu_cycle_perf_events) {
+		mutex_unlock(&damon_report_cpu_cycle_lock);
 		return;
+	}
 	for (i = 0; i < damon_report_nr_cpu_cycle_perf_events; i++) {
 		event = damon_report_cpu_cycle_perf_events[i];
 		perf_event_disable(event);
