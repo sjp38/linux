@@ -383,6 +383,7 @@ supported filter types.  Currently below filter types are supported.
 - ``hugepage_size``: Matches if the page for the memory is a part of a hugepage
   of a given size range.
 - ``active``: Same as that for DAMOS filters.
+- ``inactive``: Matches if the page for the memory is LRU-inactive.
 - ``report_made``: Matches if a :ref:`report <damon_design_attr_reporting>` for
   the memory is made in last sampling interval.
 
