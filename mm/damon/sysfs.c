@@ -3124,11 +3124,18 @@ struct damon_sysfs_producer {
 	enum damon_report_type report_type;
 	bool enabled;
 	struct damon_addr_range addr_range;
+	unsigned int freq;
 };
 
 static struct damon_sysfs_producer *damon_sysfs_producer_alloc(void)
 {
-	return kzalloc_obj(struct damon_sysfs_producer);
+	struct damon_sysfs_producer *producer;
+
+	producer = kzalloc_obj(struct damon_sysfs_producer);
+	if (!producer)
+		return NULL;
+	producer->freq = 1000;
+	return producer;
 }
 
 static ssize_t report_type_show(struct kobject *kobj,
@@ -3238,7 +3245,7 @@ static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 }
 #endif	/* CONFIG_X86_64 && !CONFIG_UML */
 
-static int damon_report_enable_cpu_cycle_sampling(void)
+static int damon_report_enable_cpu_cycle_sampling(unsigned int freq)
 {
 	struct perf_event_attr attr = {};
 	struct perf_event *event;
@@ -3253,7 +3260,7 @@ static int damon_report_enable_cpu_cycle_sampling(void)
 	attr.type = PERF_TYPE_HARDWARE;
 	attr.config = PERF_COUNT_HW_CPU_CYCLES;
 	attr.size = sizeof(attr);
-	attr.sample_freq = 100;
+	attr.sample_freq = freq;
 	attr.freq = 1;
 	attr.sample_type = PERF_SAMPLE_IP;
 	attr.pinned = 0;
@@ -3312,7 +3319,7 @@ static void damon_report_disable_cpu_cycle_sampling(void)
 	mutex_unlock(&damon_report_cpu_cycle_lock);
 }
 #else	/* CONFIG_PERF_EVENTS */
-static int damon_report_enable_cpu_cycle_sampling(void)
+static int damon_report_enable_cpu_cycle_sampling(unsigned int freq)
 {
 	return -EINVAL;
 }
@@ -3332,7 +3339,8 @@ static ssize_t producer_state_store(struct kobject *kobj,
 
 	if (sysfs_streq(buf, "on")) {
 		if (producer->report_type == DAMON_REPORT_TYPE_ACCESS) {
-			err = damon_report_enable_cpu_cycle_sampling();
+			err = damon_report_enable_cpu_cycle_sampling(
+					READ_ONCE(producer->freq));
 			if (err)
 				return err;
 		}
@@ -3395,6 +3403,25 @@ static ssize_t addr_end_store(struct kobject *kobj,
 	return err ? err : count;
 }
 
+static ssize_t freq_show(struct kobject *kobj,
+		struct kobj_attribute *attr, char *buf)
+{
+	struct damon_sysfs_producer *producer = container_of(kobj,
+			struct damon_sysfs_producer, kobj);
+
+	return sysfs_emit(buf, "%u\n", producer->freq);
+}
+
+static ssize_t freq_store(struct kobject *kobj,
+		struct kobj_attribute *attr, const char *buf, size_t count)
+{
+	struct damon_sysfs_producer *producer = container_of(kobj,
+			struct damon_sysfs_producer, kobj);
+	int err = kstrtouint(buf, 0, &producer->freq);
+
+	return err ? err : count;
+}
+
 static void damon_sysfs_producer_release(struct kobject *kobj)
 {
 	struct damon_sysfs_producer *producer = container_of(kobj,
@@ -3410,12 +3437,15 @@ static struct kobj_attribute damon_sysfs_producer_addr_start_type_attr =
 		__ATTR_RW_MODE(addr_start, 0600);
 static struct kobj_attribute damon_sysfs_producer_addr_end_type_attr =
 		__ATTR_RW_MODE(addr_end, 0600);
+static struct kobj_attribute damon_sysfs_producer_freq_type_attr =
+		__ATTR_RW_MODE(freq, 0600);
 
 static struct attribute *damon_sysfs_producer_attrs[] = {
 	&damon_sysfs_producer_report_type_attr.attr,
 	&damon_sysfs_producer_producer_state_type_attr.attr,
 	&damon_sysfs_producer_addr_start_type_attr.attr,
 	&damon_sysfs_producer_addr_end_type_attr.attr,
+	&damon_sysfs_producer_freq_type_attr.attr,
 	NULL,
 };
 ATTRIBUTE_GROUPS(damon_sysfs_producer);
