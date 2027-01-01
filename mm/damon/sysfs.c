@@ -3181,7 +3181,7 @@ static DEFINE_MUTEX(damon_report_cpu_cycle_lock);
 static struct perf_event **damon_report_cpu_cycle_perf_events;
 static unsigned int damon_report_nr_cpu_cycle_perf_events;
 
-#ifdef CONFIG_X86_64
+#if defined(CONFIG_X86_64) && !defined(CONFIG_UML)
 static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 		struct perf_sample_data *data, struct pt_regs *regs)
 {
@@ -3229,12 +3229,12 @@ static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 	report.pid = current->pid;
 	damon_submit_report(&report);
 }
-#else	/* CONFIG_X86_64 */
+#else	/* CONFIG_X86_64 && !CONFIG_UML */
 static void damon_report_cpu_cycle_sample_cb(struct perf_event *event,
 		struct perf_sample_data *data, struct pt_regs *regs)
 {
 }
-#endif
+#endif	/* CONFIG_X86_64 && !CONFIG_UML */
 
 static int damon_report_enable_cpu_cycle_sampling(void)
 {
