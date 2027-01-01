@@ -1022,6 +1022,10 @@ damon_sysfs_filter_type_names[] = {
 		.name = "active",
 	},
 	{
+		.type = DAMON_FILTER_TYPE_INACTIVE,
+		.name = "inactive",
+	},
+	{
 		.type = DAMON_FILTER_TYPE_REPORT_MADE,
 		.name = "report_made",
 	},
